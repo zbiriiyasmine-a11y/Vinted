@@ -129,3 +129,69 @@ def test_jobs_resume_after_restart(tmp_path):
     finally:
         first.config["JOBS"].deals.stop()
         second.config["JOBS"].deals.stop()
+
+
+class _Resp:
+    def __init__(self, status, payload=None):
+        self.status_code, self._payload = status, payload or {}
+
+    def json(self):
+        return self._payload
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(self.status_code)
+
+
+def _diag(client, timeout=10):
+    state = client.post("/api/diagnostic", json={}).get_json()
+    end = time.time() + timeout
+    while not state["done"] and time.time() < end:
+        time.sleep(0.05)
+        state = client.get("/api/diagnostic").get_json()
+    return state
+
+
+def test_diagnostic_runs_in_background(client, monkeypatch):
+    import json
+    from pathlib import Path
+
+    deals = json.loads((Path(__file__).parent / "fixtures" / "deals.json").read_text(encoding="utf-8"))
+    deals["items"].sort(key=lambda i: -i["id"])
+
+    def fake_get(self, url, params=None, timeout=None, headers=None):
+        if url.endswith("/api/v2/catalog/items"):
+            return _Resp(200, deals)
+        if "/api/v2/users/" in url:
+            return _Resp(200, {"user": {"feedback_reputation": 0.9, "feedback_count": 3}})
+        return _Resp(200)
+
+    monkeypatch.setattr("requests.Session.get", fake_get)
+    monkeypatch.setattr("vinted_agent.client.VintedClient._wait", lambda self: None)
+    state = _diag(client)
+    assert state["ok"] is True and any("Tout est prêt" in l["text"] for l in state["lines"])
+
+
+def test_diagnostic_reports_rate_limit_immediately(client, monkeypatch):
+    calls = []
+
+    def fake_get(self, url, params=None, timeout=None, headers=None):
+        calls.append(url)
+        return _Resp(200) if url.endswith("/") else _Resp(429)
+
+    monkeypatch.setattr("requests.Session.get", fake_get)
+    monkeypatch.setattr("vinted_agent.client.VintedClient._wait", lambda self: None)
+    start = time.time()
+    state = _diag(client)
+    assert state["done"] and state["ok"] is False and time.time() - start < 5
+    assert any("429" in l["text"] for l in state["lines"])
+
+
+def test_diagnostic_unexpected_error_is_shown(client, monkeypatch):
+    def boom(*a, **k):
+        raise ValueError("format inattendu")
+
+    monkeypatch.setattr("requests.Session.get", boom)
+    monkeypatch.setattr("vinted_agent.client.VintedClient._wait", lambda self: None)
+    state = _diag(client)
+    assert state["ok"] is False and any("format inattendu" in l["text"] for l in state["lines"])

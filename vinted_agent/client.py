@@ -32,11 +32,13 @@ class VintedBlocked(RuntimeError):
 
 
 class VintedClient:
-    def __init__(self, domain: str = "www.vinted.fr", delay_seconds: float = 3.0, timeout: float = 20.0):
+    def __init__(self, domain: str = "www.vinted.fr", delay_seconds: float = 3.0, timeout: float = 20.0,
+                 patient: bool = True):
         self.domain = domain
         self.base = f"https://{domain}"
         self.delay = delay_seconds
         self.timeout = timeout
+        self.patient = patient  # False : on signale tout de suite un refus au lieu d'attendre (diagnostic)
         self.session = requests.Session()
         self.session.headers.update(
             {
@@ -82,6 +84,10 @@ class VintedClient:
                 self._refresh_cookies()
                 continue
             if resp.status_code == 429:
+                if not self.patient:
+                    raise VintedBlocked(
+                        "Vinted demande de ralentir (HTTP 429, trop de requêtes). Attends une heure avant de réessayer."
+                    )
                 backoff = 30 * (attempt + 1)
                 log.warning("Trop de requêtes, pause de %ss", backoff)
                 time.sleep(backoff)

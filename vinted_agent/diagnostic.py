@@ -27,7 +27,7 @@ def run_diagnostic(domain: str, delay: float, query: str, out: Path, emit=None) 
         emit(status.strip() or "OK", text)
 
     emit("", f"Diagnostic de la connexion à {domain}")
-    client = VintedClient(domain, delay_seconds=delay)
+    client = VintedClient(domain, delay_seconds=min(delay, 2.0), timeout=15, patient=False)
     problems = 0
 
     # 1. Connexion

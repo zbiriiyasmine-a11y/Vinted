@@ -119,6 +119,15 @@ def create_app(data_dir: Path, source_factory=None, port: int = DEFAULT_PORT) ->
     def is_local() -> bool:
         return (request.remote_addr or "") in LOCAL_ADDRESSES
 
+    @app.errorhandler(Exception)
+    def on_error(exc):
+        from werkzeug.exceptions import HTTPException
+
+        if isinstance(exc, HTTPException):
+            return exc
+        log.exception("Erreur dans %s", request.path)
+        return jsonify({"error": f"Erreur interne : {type(exc).__name__} : {exc}"}), 500
+
     @app.before_request
     def check_access():
         if is_local():
@@ -197,19 +206,41 @@ def create_app(data_dir: Path, source_factory=None, port: int = DEFAULT_PORT) ->
             job.run_now()
         return jsonify(jobs.status())
 
-    @app.post("/api/diagnostic")
-    def diagnostic():
+    diag = {"running": False, "done": False, "ok": None, "lines": [], "file": str(data_dir / "diagnostic-vinted.json")}
+    diag_lock = threading.Lock()
+
+    def _run_diagnostic(query: str) -> None:
         from .diagnostic import run_diagnostic
 
-        config = get_config()
-        lines: list[dict] = []
-        code = run_diagnostic(
-            config.general.domain, config.general.request_delay_seconds,
-            (request.get_json(silent=True) or {}).get("query") or "levis 501",
-            data_dir / "diagnostic-vinted.json",
-            emit=lambda status, text: lines.append({"status": status, "text": text}),
-        )
-        return jsonify({"ok": code == 0, "lines": lines, "file": str(data_dir / "diagnostic-vinted.json")})
+        def emit(status: str, text: str) -> None:
+            diag["lines"].append({"status": status, "text": text})
+            log.info("Diagnostic : %s %s", status, text)
+
+        try:
+            config = get_config()
+            code = run_diagnostic(config.general.domain, config.general.request_delay_seconds, query,
+                                  data_dir / "diagnostic-vinted.json", emit=emit)
+            diag["ok"] = code == 0
+        except Exception as exc:  # toute erreur doit s'afficher dans l'interface
+            log.exception("Diagnostic interrompu")
+            emit("XX", f"Erreur inattendue : {type(exc).__name__} : {exc}")
+            diag["ok"] = False
+        finally:
+            diag["running"] = False
+            diag["done"] = True
+
+    @app.post("/api/diagnostic")
+    def diagnostic_start():
+        with diag_lock:
+            if not diag["running"]:
+                diag.update(running=True, done=False, ok=None, lines=[])
+                query = (request.get_json(silent=True) or {}).get("query") or "levis 501"
+                threading.Thread(target=_run_diagnostic, args=(query,), daemon=True).start()
+        return jsonify(diag)
+
+    @app.get("/api/diagnostic")
+    def diagnostic_state():
+        return jsonify(diag)
 
     # --- étude de marché -----------------------------------------------------
 

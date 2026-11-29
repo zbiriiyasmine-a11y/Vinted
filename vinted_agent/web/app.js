@@ -23,11 +23,16 @@ function relTime(iso, future = false) {
 }
 
 async function api(path, options = {}) {
-  const res = await fetch(path, {
+  let res;
+  try {
+    res = await fetch(path, {
     headers: { "Content-Type": "application/json" },
     ...options,
     body: options.body && typeof options.body !== "string" ? JSON.stringify(options.body) : options.body,
-  });
+    });
+  } catch (_) {
+    throw new Error("L'agent ne répond pas. Vérifie qu'il est toujours ouvert : relance l'app « Agent Vinted ».");
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
   return data;
@@ -214,21 +219,26 @@ async function watchNiche(name) {
 }
 
 async function runDiagnostic() {
-  const btn = $("#btn-diagnostic");
-  btn.disabled = true;
-  const label = btn.textContent;
-  btn.textContent = "Vérification en cours…";
-  toast("Vérification en cours (environ 15 secondes)…");
-  try {
-    const r = await api("/api/diagnostic", { method: "POST", body: {} });
-    const cls = { OK: "ok", "!!": "warn", XX: "fail" };
+  const cls = { OK: "ok", "!!": "warn", XX: "fail" };
+  let r;
+  try { r = await api("/api/diagnostic", { method: "POST", body: {} }); }
+  catch (err) { toast(err.message); return; }
+  const render = () => {
     const lines = r.lines.map((l) => `<div class="${cls[l.status] || ""}">${esc(l.text)}</div>`).join("");
-    await openDialog(r.ok ? "Connexion à Vinted : tout est prêt" : "Connexion à Vinted : problème détecté",
-      `<div class="diag-lines">${lines}</div>${r.ok ? "" : `<p class="alert info" style="margin-top:12px">Envoie une capture de cette fenêtre et le fichier <code>${esc(r.file)}</code> pour que l'agent soit adapté.</p>`}`,
-      [{ label: "Fermer", primary: true }]);
-  } catch (err) { toast(err.message); }
-  btn.disabled = false;
-  btn.textContent = label;
+    $("#dlg-title").textContent = r.done ? (r.ok ? "Connexion à Vinted : tout est prêt" : "Connexion à Vinted : problème détecté") : "Vérification en cours…";
+    $("#dlg-body").innerHTML = `<div class="diag-lines">${lines || "<div class='muted'>Connexion à Vinted…</div>"}</div>`
+      + (r.done ? "" : `<p class="muted small" style="margin-top:12px">Cela prend environ 15 secondes.</p>`)
+      + (r.done && !r.ok ? `<p class="alert info" style="margin-top:12px">Envoie une capture de cette fenêtre et le fichier <code>${esc(r.file)}</code> (s'il existe) pour que l'agent soit adapté.</p>` : "");
+  };
+  const dialog = openDialog("Vérification en cours…", "", [{ label: "Fermer", primary: true }]);
+  render();
+  while (!r.done && $("#dlg").open) {
+    await new Promise((ok) => setTimeout(ok, 1000));
+    try { r = await api("/api/diagnostic"); }
+    catch (err) { r = { ...r, done: true, ok: false, lines: [...r.lines, { status: "XX", text: err.message }] }; }
+    if ($("#dlg").open) render();
+  }
+  await dialog;
 }
 $("#btn-diagnostic").addEventListener("click", runDiagnostic);
 
