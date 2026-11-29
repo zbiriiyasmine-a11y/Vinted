@@ -69,6 +69,13 @@ def clean_niche(raw: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _short_version() -> str | None:
+    from .updater import current_version
+
+    v = current_version()
+    return v[:7] if v else None
+
+
 def lan_ip() -> str | None:
     """Adresse du Mac sur le réseau local (aucune donnée n'est envoyée)."""
     try:
@@ -80,7 +87,7 @@ def lan_ip() -> str | None:
         return None
 
 
-def create_app(data_dir: Path, source_factory=None, port: int = DEFAULT_PORT) -> Flask:
+def create_app(data_dir: Path, source_factory=None, port: int = DEFAULT_PORT, updater=None) -> Flask:
     data_dir = Path(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
     config_path = data_dir / "reglages.json"
@@ -110,8 +117,13 @@ def create_app(data_dir: Path, source_factory=None, port: int = DEFAULT_PORT) ->
                                 order_style=config.general.search_order)
 
     jobs = JobManager(data_dir, get_config, source_factory)
+    if updater is None:
+        from .updater import Updater
+
+        updater = Updater()
     app = Flask(__name__, static_folder=None)
     app.config["JOBS"] = jobs
+    app.config["UPDATER"] = updater
     app.json.ensure_ascii = False
 
     def store() -> Store:
@@ -170,6 +182,7 @@ def create_app(data_dir: Path, source_factory=None, port: int = DEFAULT_PORT) ->
             "deals_count": sum(1 for d in deals if d["decision"] in ("ACHETER", "NÉGOCIER")),
             "purchases": summary,
             "local": is_local(),
+            "version": _short_version(),
         }
         if is_local():
             ip = lan_ip()
@@ -191,6 +204,20 @@ def create_app(data_dir: Path, source_factory=None, port: int = DEFAULT_PORT) ->
         buf = io.BytesIO()
         qr.save(buf, kind="svg", scale=5, border=2, dark="#1d1d1b", light="#ffffff", xmldecl=False)
         return Response(buf.getvalue(), mimetype="image/svg+xml")
+
+    # --- mises à jour --------------------------------------------------------
+
+    @app.get("/api/update")
+    def update_info():
+        return jsonify(updater.info(force=request.args.get("force") == "1"))
+
+    @app.get("/api/update/state")
+    def update_state():
+        return jsonify(updater.state)
+
+    @app.post("/api/update")
+    def update_start():
+        return jsonify(updater.start())
 
     # --- tâches --------------------------------------------------------------
 

@@ -430,6 +430,7 @@ async function loadSettings() {
     if (input.type === "checkbox") input.checked = !!value;
     else input.value = value == null ? "" : input.hasAttribute("data-percent") ? Math.round(value * 1000) / 10 : value;
   });
+  checkUpdate();
   $("#ai-key-hint").textContent = state.settings.ai_key_set ? "Une clé est enregistrée sur ce Mac. Laisse vide pour la garder." : "Enregistrée uniquement sur ce Mac.";
   if (state.status?.local) {
     $("#phone-card").classList.remove("hidden");
@@ -556,6 +557,56 @@ $("#btn-quit").addEventListener("click", async () => {
   document.body.innerHTML = `<main><div class="card empty" style="margin-top:40px"><h3>L'agent est fermé</h3><p>Relance l'app « Agent Vinted » pour le rouvrir. Tu peux fermer cet onglet.</p></div></main>`;
 });
 
+// --- mises à jour -------------------------------------------------------------
+async function checkUpdate(force = false) {
+  let info;
+  try { info = await api(`/api/update${force ? "?force=1" : ""}`); } catch (_) { return null; }
+  const banner = $("#update-banner");
+  banner.classList.toggle("hidden", !info.available);
+  $("#update-title").textContent = info.available && info.latest?.title ? `Nouveautés : ${info.latest.title}` : "";
+  const status = $("#update-status");
+  if (status) {
+    const current = info.dev ? "copie de développement" : (info.current_short || "inconnue");
+    status.textContent = `Version installée : ${current}. ` + (info.error ? info.error
+      : info.available ? "Une nouvelle version est disponible." : "L'agent est à jour.");
+  }
+  return info;
+}
+
+async function runUpdate() {
+  let state;
+  try { state = await api("/api/update", { method: "POST" }); } catch (err) { toast(err.message); return; }
+  const dialog = openDialog("Mise à jour", `<p id="update-msg">${esc(state.message)}</p>
+    <p class="muted small">Tes niches, réglages, données d'étude et achats sont conservés. Ne ferme pas cette page.</p>`, [{ label: "Fermer" }]);
+  for (;;) {
+    await new Promise((ok) => setTimeout(ok, 1500));
+    try { state = await api("/api/update/state"); } catch (_) { state = { status: "restarting", message: "Redémarrage de l'agent…" }; }
+    const msg = $("#update-msg");
+    if (msg) msg.textContent = state.message;
+    if (state.status === "error") { await dialog; return; }
+    if (state.status === "restarting") break;
+  }
+  // L'agent redémarre avec la nouvelle version : on attend qu'il réponde, puis on recharge la page.
+  await new Promise((ok) => setTimeout(ok, 2500));
+  for (let i = 0; i < 120; i++) {
+    try {
+      const r = await fetch("/api/status", { cache: "no-store" });
+      if (r.ok) { location.reload(); return; }
+    } catch (_) { /* pas encore relancé */ }
+    await new Promise((ok) => setTimeout(ok, 1000));
+  }
+  const msg = $("#update-msg");
+  if (msg) msg.textContent = "L'agent ne répond pas après la mise à jour. Relance l'app « Agent Vinted ».";
+}
+$("#btn-update").addEventListener("click", runUpdate);
+$("#btn-check-update").addEventListener("click", async () => {
+  const b = $("#btn-check-update");
+  b.disabled = true;
+  const info = await checkUpdate(true);
+  b.disabled = false;
+  if (info?.available) runUpdate(); else if (info && !info.error) toast("L'agent est à jour");
+});
+
 // --- démarrage --------------------------------------------------------------
 (async function init() {
   let start = "etude";
@@ -564,5 +615,7 @@ $("#btn-quit").addEventListener("click", async () => {
   api("/api/settings").then((s) => { state.settings = s; }).catch(() => {});
   show(["etude", "affaires", "achats", "reglages"].includes(start) ? start : "etude");
   setInterval(loadStatus, 5000);
+  checkUpdate();
+  setInterval(() => checkUpdate(), 3600 * 1000);
   setInterval(() => { if (!$("#dlg").open && state.view !== "reglages") refreshView(); }, 20000);
 })();

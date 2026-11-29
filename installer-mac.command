@@ -1,7 +1,10 @@
 #!/bin/bash
 # Installe l'agent Vinted et crée l'app « Agent Vinted » dans ton dossier Applications.
-# À lancer une seule fois (et à nouveau après une mise à jour de l'agent).
+# À lancer une seule fois : ensuite, l'app se met à jour elle-même (bouton « Mettre à jour »).
+# Option --mise-a-jour : utilisée par l'app pendant une mise à jour (aucune question, rien n'est ouvert).
 set -e
+UPDATE=0
+[ "${1:-}" = "--mise-a-jour" ] && UPDATE=1
 cd "$(dirname "$0")"
 SRC="$(pwd)"
 # L'agent est copié dans ton dossier personnel : macOS bloque l'accès des apps aux dossiers
@@ -18,7 +21,11 @@ for candidate in /Library/Frameworks/Python.framework/Versions/3.1[1-9]/bin/pyth
     PY="$candidate"; break
   fi
 done
+if [ -z "$PY" ] && [ "$UPDATE" = 1 ] && [ -x "$DIR/.venv/bin/python" ]; then
+  PY="$DIR/.venv/bin/python"  # mise à jour : l'environnement existant suffit
+fi
 if [ -z "$PY" ]; then
+  [ "$UPDATE" = 1 ] && { echo "Python introuvable"; exit 1; }
   echo ""
   echo "Python 3.11 ou plus récent est nécessaire."
   echo "Installe-le depuis https://www.python.org/downloads/ (bouton « Download Python »), puis relance ce script."
@@ -50,7 +57,7 @@ mkdir -p donnees
 
 # 4. Création de l'app
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cat > "$APP/Contents/Info.plist" <<PLIST
+cat > "$APP/Contents/Info.plist.nouveau" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -64,6 +71,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST
+mv -f "$APP/Contents/Info.plist.nouveau" "$APP/Contents/Info.plist"
 
 {
   echo '#!/bin/bash'
@@ -103,8 +111,10 @@ alert "L’agent n’a pas pu démarrer. Le journal d’erreurs va s’ouvrir : 
 /usr/bin/open -e "$LOG"
 exit 1
 LAUNCH
-} > "$APP/Contents/MacOS/AgentVinted"
-chmod +x "$APP/Contents/MacOS/AgentVinted"
+} > "$APP/Contents/MacOS/AgentVinted.nouveau"
+chmod +x "$APP/Contents/MacOS/AgentVinted.nouveau"
+# Remplacement d'un bloc (mv) : le lanceur en cours d'exécution n'est pas perturbé.
+mv -f "$APP/Contents/MacOS/AgentVinted.nouveau" "$APP/Contents/MacOS/AgentVinted"
 
 # 5. Icône (facultative : l'app fonctionne sans)
 TMP="$(mktemp -d)"
@@ -118,6 +128,14 @@ if qlmanage -t -s 1024 -o "$TMP" assets/icone.svg >/dev/null 2>&1 && [ -f "$TMP/
 fi
 rm -rf "$TMP"
 touch "$APP"
+
+# Version installée (pour savoir quand une mise à jour est disponible)
+if [ "$UPDATE" = 0 ]; then
+  /usr/bin/curl -sf -m 10 "https://api.github.com/repos/zbiriiyasmine-a11y/Vinted/commits/main" 2>/dev/null \
+    | sed -n 's/^  "sha": "\([0-9a-f]*\)",$/\1/p' | head -1 > "$DIR/.version" || true
+  [ -s "$DIR/.version" ] || rm -f "$DIR/.version"
+fi
+[ "$UPDATE" = 1 ] && exit 0
 
 echo ""
 echo "Installation terminée."

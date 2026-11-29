@@ -37,6 +37,11 @@
   </header>
 
   <main>
+    <div class="card update-banner hidden" id="update-banner" role="status">
+      <div><b>Une nouvelle version de l'agent est disponible.</b><div class="muted small" id="update-title"></div></div>
+      <span class="spacer"></span>
+      <button class="btn primary" id="btn-update">Mettre à jour</button>
+    </div>
     <!-- Étude de marché -->
     <section class="view" id="view-etude">
       <div class="view-head">
@@ -159,6 +164,11 @@
             <div><code class="url" id="phone-url"></code></div>
           </div>
         </div>
+      </div>
+      <div class="card row">
+        <div><h2>Mises à jour</h2><p class="muted small" style="margin:4px 0 0" id="update-status">Version installée : …</p></div>
+        <span class="spacer"></span>
+        <button class="btn" id="btn-check-update">Rechercher une mise à jour</button>
       </div>
       <div class="card row desktop-only">
         <div><h2>Quitter l'agent</h2><p class="muted small" style="margin:4px 0 0">La collecte s'arrête. Elle reprendra automatiquement au prochain lancement de l'app.</p></div>

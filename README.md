@@ -34,7 +34,17 @@ Il n'achète rien et n'envoie aucun message à ta place : il prépare la décisi
 
 Télécharge Python sur https://www.python.org/downloads/ (bouton **Download Python**), ouvre le fichier `.pkg` et suis l'installation.
 
-### 2. Télécharger l'agent
+### 2. Installer l'agent (une seule fois)
+
+Ouvre le **Terminal** (Cmd + Espace, tape « Terminal », Entrée), colle cette ligne, puis appuie sur Entrée :
+
+```bash
+curl -fsSL https://codeload.github.com/zbiriiyasmine-a11y/Vinted/zip/refs/heads/main -o /tmp/vinted.zip && rm -rf /tmp/Vinted-main && unzip -oq /tmp/vinted.zip -d /tmp && bash /tmp/Vinted-main/installer-mac.command
+```
+
+C'est tout : l'app **Agent Vinted** est créée dans ton dossier Applications et s'ouvre. **Ensuite, tu n'auras plus jamais besoin du Terminal** : quand une nouvelle version sort, un bandeau « Mise à jour disponible » apparaît dans l'app. Un clic sur **Mettre à jour** suffit, et tes données sont conservées.
+
+### Autre méthode : télécharger l'agent
 
 Sur la page GitHub du dépôt, clique sur le bouton vert **Code**, puis **Download ZIP**. Double-clique sur le ZIP dans **Téléchargements** : il crée un dossier `Vinted-main`. L'installation copie l'agent dans ton dossier personnel (`Agent Vinted`) : tu pourras ensuite supprimer le ZIP et le dossier téléchargé.
 
