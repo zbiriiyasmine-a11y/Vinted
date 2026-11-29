@@ -7,6 +7,7 @@ enregistré dans diagnostic-vinted.json pour corriger rapidement si Vinted a cha
 from __future__ import annotations
 
 import json
+from collections import Counter
 from pathlib import Path
 
 import requests
@@ -16,8 +17,18 @@ from .models import Listing
 
 OK, WARN, FAIL = "OK ", "!! ", "XX "
 
+# Façons possibles de demander « les plus récentes d'abord » (Vinted a déjà renommé ses réglages).
+ORDER_VARIANTS = [
+    "order=newest_first", "sort_by=newest_first", "sort=newest_first", "order=newest", "sort_by=newest", "",
+]
 
-def run_diagnostic(domain: str, delay: float, query: str, out: Path, emit=None) -> int:
+
+def _decreasing_share(listings: list[Listing]) -> float:
+    ids = [l.id for l in listings if not l.promoted]
+    return sum(1 for a, b in zip(ids, ids[1:]) if a > b) / max(1, len(ids) - 1)
+
+
+def run_diagnostic(domain: str, delay: float, query: str, out: Path, emit=None, on_order=None) -> int:
     """Renvoie 0 si tout va bien. `emit(statut, texte)` reçoit chaque ligne (affichage par défaut)."""
     if emit is None:
         def emit(status: str, text: str) -> None:
@@ -47,7 +58,8 @@ def run_diagnostic(domain: str, delay: float, query: str, out: Path, emit=None) 
           "Identifiant anonyme reçu" if client.anon_id else "Identifiant anonyme (X-Anon-Id) absent")
 
     # 2. Recherche
-    params = client.build_params({"search_text": query, "order": "newest_first"}, page=1)
+    params = client.build_params({"search_text": query, "order": "newest_first"}, page=1,
+                                 order_style=ORDER_VARIANTS[0])
     try:
         data = client.search_page(params)
     except VintedBlocked as exc:
@@ -92,7 +104,7 @@ def run_diagnostic(domain: str, delay: float, query: str, out: Path, emit=None) 
         ("état", share(lambda l: bool(l.condition)), False),
         ("photo", share(lambda l: bool(l.photo_url)), False),
         ("vendeur", share(lambda l: bool(l.seller.id)), False),
-        ("favoris", share(lambda l: l.favourite_count > 0), False),
+        ("favoris", sum(1 for r in raw_items if "favourite_count" in r or "favorites_count" in r) / len(raw_items), False),
         ("heure de publication", share(lambda l: l.listed_at is not None), False),
     ]
     for name, ratio, essential in checks:
@@ -102,16 +114,32 @@ def run_diagnostic(domain: str, delay: float, query: str, out: Path, emit=None) 
             _line(FAIL if essential else WARN, f"{name} : lu sur {ratio:.0%} des annonces")
             problems += 1 if essential else 0
 
-    # 4. Ordre des numéros (base de l'étude de marché)
+    # 4. Tri « plus récentes » (base de l'étude de marché) : on essaie plusieurs réglages
+    sources = Counter(str(r.get("content_source")) for r in raw_items)
     promoted = sum(1 for l in listings if l.promoted)
     if promoted:
         _line(OK, f"{promoted} annonce(s) sponsorisée(s) repérée(s) : elles sont exclues de l'étude de marché")
-    ids = [l.id for l in listings if not l.promoted]
-    decreasing = sum(1 for a, b in zip(ids, ids[1:]) if a > b) / max(1, len(ids) - 1)
-    if decreasing >= 0.8:
-        _line(OK, f"Tri « plus récentes » cohérent ({decreasing:.0%} des numéros décroissants) : l'étude de marché fonctionnera")
+    results = {ORDER_VARIANTS[0]: (_decreasing_share(listings), [l.id for l in listings])}
+    for style in ORDER_VARIANTS[1:]:
+        if results[max(results, key=lambda k: results[k][0])][0] >= 0.95:
+            break  # un réglage fonctionne déjà parfaitement
+        try:
+            variant = client.build_params({"search_text": query, "order": "newest_first"}, page=1, order_style=style)
+            page = [Listing.from_api(r, domain) for r in (client.search_page(variant).get("items") or [])]
+        except (VintedBlocked, requests.RequestException, KeyError, ValueError, TypeError) as exc:
+            emit("", f"Tri « {style or 'aucun'} » : non testé ({exc})")
+            continue
+        results[style] = (_decreasing_share(page), [l.id for l in page])
+    for style, (ratio, _) in results.items():
+        emit("", f"Tri « {style or 'aucun'} » : {ratio:.0%} des annonces dans l'ordre de publication")
+    best = max(results, key=lambda k: results[k][0])
+    if results[best][0] >= 0.9:
+        _line(OK, f"Tri « plus récentes » validé avec le réglage « {best} » : l'étude de marché fonctionnera")
+        if on_order:
+            on_order(best)
     else:
-        _line(FAIL, f"Tri « plus récentes » incohérent ({decreasing:.0%}) : l'étude de marché serait faussée")
+        _line(FAIL, f"Aucun réglage ne trie par date de publication (meilleur : {results[best][0]:.0%}) : "
+                    "l'étude de marché serait faussée")
         problems += 1
 
     # 5. Fiche vendeur
@@ -125,6 +153,9 @@ def run_diagnostic(domain: str, delay: float, query: str, out: Path, emit=None) 
 
     out.write_text(json.dumps({"url": client.last_search_url, "params": params,
                                "top_level_keys": list(data), "pagination": data.get("pagination"),
+                               "item_keys": sorted({k for r in raw_items for k in r}),
+                               "content_sources": dict(sources),
+                               "order_tests": {k or "aucun": {"ratio": round(v[0], 3), "ids": v[1]} for k, v in results.items()},
                                "items": raw_items[:3]}, ensure_ascii=False, indent=1), encoding="utf-8")
     emit("", f"Échantillon des données brutes enregistré dans {out}")
     if problems:

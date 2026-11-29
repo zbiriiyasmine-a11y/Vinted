@@ -40,7 +40,7 @@ class VintedBlocked(RuntimeError):
 
 class VintedClient:
     def __init__(self, domain: str = "www.vinted.fr", delay_seconds: float = 3.0, timeout: float = 20.0,
-                 patient: bool = True):
+                 patient: bool = True, order_style: str = "order=newest_first"):
         self.domain = domain
         self.base = f"https://{domain}"
         api_host = domain.replace("www.", "api.", 1) if domain.startswith("www.") else f"api.{domain}"
@@ -49,6 +49,7 @@ class VintedClient:
         self.delay = delay_seconds
         self.timeout = timeout
         self.patient = patient  # False : on signale tout de suite un refus au lieu d'attendre (diagnostic)
+        self.order_style = order_style  # comment demander « plus récentes » (ex. "order=newest_first")
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": USER_AGENT, "Accept-Language": "fr-FR,fr;q=0.9"})
         self.anon_id: str | None = None
@@ -173,11 +174,18 @@ class VintedClient:
     # --- haut niveau ------------------------------------------------------
 
     @staticmethod
-    def build_params(search: dict[str, Any], page: int, per_page: int = 96) -> dict[str, Any]:
+    def build_params(search: dict[str, Any], page: int, per_page: int = 96,
+                     order_style: str | None = None) -> dict[str, Any]:
         params: dict[str, Any] = {"page": page, "per_page": per_page}
         for key in SCALAR_PARAMS:
             if search.get(key) not in (None, ""):
                 params[key] = search[key]
+        if order_style is not None and params.get("order") == "newest_first":
+            # Vinted a changé le nom de ce réglage par le passé : on utilise celui que le diagnostic a validé.
+            del params["order"]
+            key, _, value = order_style.partition("=")
+            if key:
+                params[key] = value
         for key in LIST_PARAMS:
             value = search.get(key)
             if value:
@@ -200,7 +208,7 @@ class VintedClient:
         listings: list[Listing] = []
         seen: set[int] = set()
         for page in range(1, pages + 1):
-            data = self.search_page(self.build_params(search, page))
+            data = self.search_page(self.build_params(search, page, order_style=self.order_style))
             items = data.get("items") or []
             for raw in items:
                 try:

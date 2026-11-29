@@ -106,7 +106,8 @@ def create_app(data_dir: Path, source_factory=None, port: int = DEFAULT_PORT) ->
         from .client import VintedClient
 
         def source_factory(config: Config):
-            return VintedClient(config.general.domain, config.general.request_delay_seconds)
+            return VintedClient(config.general.domain, config.general.request_delay_seconds,
+                                order_style=config.general.search_order)
 
     jobs = JobManager(data_dir, get_config, source_factory)
     app = Flask(__name__, static_folder=None)
@@ -218,8 +219,14 @@ def create_app(data_dir: Path, source_factory=None, port: int = DEFAULT_PORT) ->
 
         try:
             config = get_config()
+            def save_order(style: str) -> None:
+                with config_lock:
+                    current = load_config(config_path)
+                    current.general.search_order = style
+                    save_config(current, config_path)
+
             code = run_diagnostic(config.general.domain, config.general.request_delay_seconds, query,
-                                  data_dir / "diagnostic-vinted.json", emit=emit)
+                                  data_dir / "diagnostic-vinted.json", emit=emit, on_order=save_order)
             diag["ok"] = code == 0
         except Exception as exc:  # toute erreur doit s'afficher dans l'interface
             log.exception("Diagnostic interrompu")

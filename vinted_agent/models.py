@@ -127,7 +127,7 @@ class Listing:
         elif not brand and isinstance(data.get("brand"), str):
             brand = data["brand"]
 
-        size = data.get("size_title") or ""
+        size = data.get("size_title") or label_parts.get("size") or label_parts.get("taille") or ""
         if not size and isinstance(data.get("size"), dict):
             size = data["size"].get("title") or ""
 

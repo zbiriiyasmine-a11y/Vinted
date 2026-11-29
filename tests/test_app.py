@@ -199,3 +199,32 @@ def test_diagnostic_unexpected_error_is_shown(client, monkeypatch):
     monkeypatch.setattr("vinted_agent.client.VintedClient._wait", lambda self: None)
     state = _diag(client)
     assert state["ok"] is False and any("format inattendu" in l["text"] for l in state["lines"])
+
+
+def test_diagnostic_calibrates_sort_order(client, monkeypatch):
+    """Si Vinted ne trie par date qu'avec un autre réglage, le diagnostic le trouve et l'enregistre."""
+    import random
+
+    ids = list(range(1000, 1096))
+
+    def fake_get(self, url, params=None, timeout=None, headers=None):
+        if url.endswith("/svc-catalogue/items"):
+            order = sorted(ids, reverse=True) if (params or {}).get("sort_by") == "newest_first" \
+                else random.Random(1).sample(ids, len(ids))
+            return _Resp(200, {"items": [{"id": i, "title": f"A{i}", "price": "10", "url": f"/items/{i}"} for i in order]})
+        return _Resp(200)
+
+    monkeypatch.setattr("requests.Session.get", fake_get)
+    monkeypatch.setattr("vinted_agent.client.VintedClient._wait", lambda self: None)
+    state = _diag(client)
+    assert state["ok"] is True, state["lines"]
+    assert client.get("/api/settings").get_json()["general"]["search_order"] == "sort_by=newest_first"
+
+
+def test_client_applies_calibrated_order():
+    from vinted_agent.client import VintedClient
+
+    p = VintedClient.build_params({"search_text": "x", "order": "newest_first"}, 1, order_style="sort_by=newest_first")
+    assert p["sort_by"] == "newest_first" and "order" not in p
+    p = VintedClient.build_params({"search_text": "x", "order": "relevance"}, 1, order_style="sort_by=newest_first")
+    assert p["order"] == "relevance"

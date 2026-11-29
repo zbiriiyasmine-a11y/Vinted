@@ -62,7 +62,8 @@ def _study(config, args) -> int:
     niches = config.study_niches()
     store = Store(config.general.db_path)
     study = StudyStore(store.conn)
-    client = VintedClient(config.general.domain, config.general.request_delay_seconds)
+    client = VintedClient(config.general.domain, config.general.request_delay_seconds,
+                          order_style=config.general.search_order)
     out = Path(config.general.report_dir) / "etude-marche.html"
     interval = args.interval or config.study.interval_minutes
 
@@ -157,7 +158,8 @@ def main(argv: list[str] | None = None) -> int:
         log.error("Ajoute au moins une section [[searches]] dans %s pour lancer un scan.", args.config)
         return 1
 
-    client = VintedClient(config.general.domain, config.general.request_delay_seconds)
+    client = VintedClient(config.general.domain, config.general.request_delay_seconds,
+                          order_style=config.general.search_order)
     store = Store(config.general.db_path)
     analyzer = _make_analyzer(config)
     out_dir = Path(config.general.report_dir)

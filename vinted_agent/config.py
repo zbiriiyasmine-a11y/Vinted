@@ -31,6 +31,7 @@ class GeneralSettings:
     notify_url: str = ""  # ex. https://ntfy.sh/mon-sujet-secret pour recevoir les alertes sur le téléphone
     notify_min_score: int = 60
     deals_interval_minutes: float = 20  # surveillance des bonnes affaires depuis l'application
+    search_order: str = "order=newest_first"  # réglage de tri « plus récentes », calibré par le diagnostic
 
 
 @dataclass
