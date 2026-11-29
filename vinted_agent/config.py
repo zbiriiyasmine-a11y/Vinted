@@ -32,12 +32,20 @@ class GeneralSettings:
 
 
 @dataclass
+class StudySettings:
+    pages: int = 2  # pages « plus récentes » relevées par niche et par passage (96 annonces par page)
+    interval_minutes: float = 120  # écart entre deux passages en mode --watch
+
+
+@dataclass
 class Config:
     general: GeneralSettings
     costs: CostSettings
     targets: Targets
     ai: AISettings
     searches: list[dict[str, Any]] = field(default_factory=list)
+    study: StudySettings = field(default_factory=StudySettings)
+    niches: list[dict[str, Any]] = field(default_factory=list)  # vide = niches par défaut
 
 
 def _build(cls, data: dict[str, Any] | None):
@@ -52,15 +60,17 @@ def load_config(path: str | Path) -> Config:
     with open(path, "rb") as fh:
         raw = tomllib.load(fh)
     searches = raw.get("searches") or []
-    if not searches:
-        raise ValueError("Le fichier de configuration doit contenir au moins une section [[searches]].")
-    for s in searches:
-        if not s.get("name") or not s.get("search_text"):
-            raise ValueError("Chaque [[searches]] doit avoir un « name » et un « search_text ».")
+    niches = raw.get("niches") or []
+    for kind, entries in (("searches", searches), ("niches", niches)):
+        for s in entries:
+            if not s.get("name") or not s.get("search_text"):
+                raise ValueError(f"Chaque [[{kind}]] doit avoir un « name » et un « search_text ».")
     return Config(
         general=_build(GeneralSettings, raw.get("general")),
         costs=_build(CostSettings, raw.get("costs")),
         targets=_build(Targets, raw.get("targets")),
         ai=_build(AISettings, raw.get("ai")),
         searches=searches,
+        study=_build(StudySettings, raw.get("study")),
+        niches=niches,
     )

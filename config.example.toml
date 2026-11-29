@@ -30,6 +30,17 @@ model = "claude-opus-5-5"
 effort = "medium"
 max_items_per_scan = 10          # seuls les meilleurs candidats sont envoyés à l'IA
 
+[study]
+pages = 2                        # pages « plus récentes » relevées par niche à chaque passage
+interval_minutes = 120           # écart entre deux passages avec « etude --watch »
+
+# Niches de l'étude de marché. Sans section [[niches]], l'agent utilise une liste de
+# 20 niches de départ (Levi's, Ralph Lauren, Carhartt, The North Face, sneakers…).
+# [[niches]]
+# name = "Vestes Carhartt"
+# search_text = "veste carhartt"
+# price_from = 15
+
 # Une section [[searches]] par niche surveillée. Les réglages de [costs] et [targets]
 # peuvent être redéfinis ici pour une recherche précise.
 [[searches]]

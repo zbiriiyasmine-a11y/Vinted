@@ -54,6 +54,50 @@ def _scan_once(config, source, store, analyzer, out_dir: Path, notify_new: bool)
                 notify(config.general.notify_url, opp)
 
 
+def _study(config, args) -> int:
+    from .client import VintedBlocked, VintedClient
+    from .market_study import DEFAULT_NICHES, StudyStore, ranking, run_study
+    from .study_report import write_study_html
+
+    niches = config.niches or DEFAULT_NICHES
+    store = Store(config.general.db_path)
+    study = StudyStore(store.conn)
+    client = VintedClient(config.general.domain, config.general.request_delay_seconds)
+    out = Path(config.general.report_dir) / "etude-marche.html"
+    interval = args.interval or config.study.interval_minutes
+
+    def report() -> None:
+        stats = ranking(study, niches)
+        write_study_html(stats, out)
+        print(f"\nRapport : {out}")
+        for s in stats[:8]:
+            print(f"  {s.score:3d}  {s.verdict:22s} {s.name:28s} ventes/jour {s.sold_per_day or '–'}"
+                  f"  prix vendu {s.sold_median_price or '–'} €")
+
+    try:
+        if args.rapport:
+            report()
+            return 0
+        while True:
+            try:
+                gone = run_study(client, study, niches, config.study.pages)
+                log.info("Passage terminé : %d disparition(s) détectée(s)", sum(gone.values()))
+                report()
+            except VintedBlocked as exc:
+                log.error("%s", exc)
+                if not args.watch:
+                    return 2
+            if not args.watch:
+                print("Relance « etude » plus tard (ou utilise --watch) : il faut plusieurs passages pour mesurer les ventes.")
+                return 0
+            log.info("Prochain passage dans %.0f min (Ctrl+C pour arrêter)", interval)
+            time.sleep(interval * 60)
+    except KeyboardInterrupt:
+        return 0
+    finally:
+        store.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="vinted_agent", description="Agent d'analyse d'offres Vinted pour l'achat-revente")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -65,6 +109,12 @@ def main(argv: list[str] | None = None) -> int:
     p_watch = sub.add_parser("watch", help="Scan en boucle, alerte sur les nouvelles affaires")
     p_watch.add_argument("-c", "--config", default="config.toml")
     p_watch.add_argument("-i", "--interval", type=float, default=20, help="minutes entre deux scans (défaut : 20)")
+
+    p_study = sub.add_parser("etude", help="Étude de marché : volumes de ventes, prix et niches à privilégier")
+    p_study.add_argument("-c", "--config", default="config.toml")
+    p_study.add_argument("-w", "--watch", action="store_true", help="passages répétés (recommandé : 3 à 7 jours)")
+    p_study.add_argument("-i", "--interval", type=float, help="minutes entre deux passages (défaut : [study])")
+    p_study.add_argument("--rapport", action="store_true", help="régénère le rapport sans nouveau passage")
 
     p_demo = sub.add_parser("demo", help="Démonstration hors ligne sur des annonces d'exemple")
     p_demo.add_argument("-c", "--config", default=str(Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "demo.toml"))
@@ -84,6 +134,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     from .client import VintedBlocked, VintedClient
+
+    if args.command == "etude":
+        return _study(config, args)
+
+    if not config.searches:
+        log.error("Ajoute au moins une section [[searches]] dans %s pour lancer un scan.", args.config)
+        return 1
 
     client = VintedClient(config.general.domain, config.general.request_delay_seconds)
     store = Store(config.general.db_path)

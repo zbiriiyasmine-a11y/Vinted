@@ -33,6 +33,7 @@ cp config.example.toml config.toml
 
 ```bash
 python -m vinted_agent demo     # démonstration hors ligne sur des annonces d'exemple
+python -m vinted_agent etude --watch   # étude de marché (voir plus bas)
 python -m vinted_agent scan     # un scan et un rapport
 python -m vinted_agent watch -i 20   # scan toutes les 20 minutes, alertes sur les nouvelles affaires
 ```
@@ -41,6 +42,29 @@ Chaque scan produit deux fichiers dans `rapports/` :
 
 - `dernier-rapport.html` : des fiches triées par score, avec des filtres (« À saisir », « Négocier »…) et un bouton pour copier les messages ;
 - un fichier CSV (séparateur `;`) qui s'ouvre dans Excel ou Numbers, pour suivre tes achats.
+
+## Étude de marché : quelles niches choisir
+
+Vinted ne publie pas ses chiffres de ventes. L'agent les mesure lui-même en observant le site à intervalles réguliers :
+
+1. À chaque passage, il relève les annonces les plus récentes de chaque niche.
+2. Une annonce qu'il avait vue et qui a disparu au passage suivant est comptée comme **vendue**. Quelques-unes sont en réalité retirées par le vendeur.
+3. Au bout de quelques jours, il calcule pour chaque niche :
+   - les **ventes par jour** ;
+   - le **délai de vente** ;
+   - le **taux de vente** (part des annonces qui partent) ;
+   - le **prix réel des articles vendus** ;
+   - la **marge possible** entre un achat bas et la revente.
+4. Il attribue un score à chaque niche et une recommandation : **se concentrer**, **à tester** ou **éviter**.
+
+```bash
+python -m vinted_agent etude --watch      # un passage toutes les 2 h, à laisser tourner 3 à 7 jours
+python -m vinted_agent etude --rapport    # régénère le rapport à partir des données déjà collectées
+```
+
+Le rapport `rapports/etude-marche.html` est mis à jour à chaque passage. Sans section `[[niches]]` dans la configuration, l'étude part de 20 niches courantes de la revente (jeans Levi's, Ralph Lauren, Carhartt, The North Face, Patagonia, Nike, New Balance, Adidas Samba, Sézane, LEGO…). Ce ne sont que des hypothèses de départ, que l'étude confirme ou non.
+
+Ne laisse tourner qu'un seul processus à la fois (étude ou surveillance). 20 niches × 2 pages représentent environ 40 requêtes par passage, toutes les 2 heures : c'est raisonnable. Évite d'augmenter beaucoup ces chiffres.
 
 ## Configuration (`config.toml`)
 
