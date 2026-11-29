@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
@@ -17,6 +18,14 @@ def _to_float(value: Any) -> float | None:
         return float(str(value).replace(",", "."))
     except (TypeError, ValueError):
         return None
+
+
+_MONEY = re.compile(r"(\d+(?:[.,]\d{1,2})?)\s?(?:€|\$|£|EUR|zł|Kč)")
+
+
+def _label_prices(label: str) -> list[float]:
+    """Montants lus dans un libellé du type « …, Brand: X, Condition: Y, 5.00 $, 5.95 $ »."""
+    return [float(m.replace(",", ".")) for m in _MONEY.findall(label or "")]
 
 
 def _timestamp(data: dict[str, Any], photo: Any) -> datetime | None:
@@ -63,15 +72,20 @@ class Listing:
     view_count: int = 0
     listed_at: datetime | None = None
     seller: Seller = field(default_factory=lambda: Seller(id=None))
+    promoted: bool = False  # annonce sponsorisée (« boost ») glissée dans les résultats
 
     @classmethod
     def from_api(cls, data: dict[str, Any], domain: str = "www.vinted.fr") -> "Listing":
         """Lit une annonce en acceptant les différentes formes connues des réponses de Vinted
         (les noms de champs ont varié selon les versions du site)."""
+        box = data.get("item_box") if isinstance(data.get("item_box"), dict) else {}
+        label = box.get("accessibility_label") or ""
         raw_price = data.get("price")
         price = _to_float(raw_price)
         if price is None:
-            price = _to_float(data.get("total_item_price")) or 0.0
+            amounts = _label_prices(label)
+            # Le premier montant du libellé est le prix, le second inclut les frais acheteur.
+            price = amounts[0] if amounts else (_to_float(data.get("total_item_price")) or 0.0)
         currency = "EUR"
         if isinstance(raw_price, dict):
             currency = raw_price.get("currency_code") or currency
@@ -80,11 +94,16 @@ class Listing:
 
         photo = data.get("photo") or {}
         photos = data.get("photos") or ([photo] if photo else [])
-        photo_urls = [
-            p.get("url") or p.get("full_size_url")
-            for p in photos
-            if isinstance(p, dict) and (p.get("url") or p.get("full_size_url"))
-        ]
+        photo_urls = []
+        for p in photos:
+            if not isinstance(p, dict):
+                continue
+            url = p.get("url") or p.get("full_size_url")
+            if not url:
+                thumbs = [t for t in (p.get("thumbnails") or []) if isinstance(t, dict) and t.get("url")]
+                url = max(thumbs, key=lambda t: t.get("width") or 0)["url"] if thumbs else None
+            if url:
+                photo_urls.append(url)
 
         listed_at = _timestamp(data, photo)
 
@@ -96,7 +115,13 @@ class Listing:
             feedback_count=user.get("feedback_count"),
         )
 
-        brand = data.get("brand_title") or ""
+        label_parts = {}
+        for part in label.split(", "):
+            key, sep, value = part.partition(": ")
+            if sep:
+                label_parts[key.strip().lower()] = value.strip()
+
+        brand = data.get("brand_title") or label_parts.get("brand") or label_parts.get("marque") or ""
         if not brand and isinstance(data.get("brand"), dict):
             brand = data["brand"].get("title") or ""
         elif not brand and isinstance(data.get("brand"), str):
@@ -106,7 +131,8 @@ class Listing:
         if not size and isinstance(data.get("size"), dict):
             size = data["size"].get("title") or ""
 
-        condition = data.get("status") or data.get("condition") or ""
+        condition = (data.get("status") or data.get("condition") or label_parts.get("condition")
+                     or label_parts.get("état") or "")
         if isinstance(condition, dict):
             condition = condition.get("title") or ""
 
@@ -116,9 +142,13 @@ class Listing:
         if not url and data.get("id"):
             url = f"https://{domain}/items/{data['id']}"
 
+        title = data.get("title") or ""
+        if not title and label:
+            title = label.split(", ")[0]
+
         return cls(
             id=int(data["id"]),
-            title=data.get("title") or "",
+            title=title,
             price=price,
             currency=currency,
             brand=brand,
@@ -132,6 +162,7 @@ class Listing:
             view_count=int(data.get("view_count") or 0),
             listed_at=listed_at,
             seller=seller,
+            promoted="promoted" in str(data.get("content_source") or "") or bool(data.get("promoted")),
         )
 
     def age_hours(self, now: datetime | None = None) -> float | None:

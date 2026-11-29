@@ -198,7 +198,7 @@ class JobManager:
                     query = {k: v for k, v in niche.items()
                              if k not in ("name", "price_to", "status_ids", "etude", "affaires") and v not in (None, "")}
                     query["order"] = "newest_first"
-                    listings = source.search(query, pages=config.study.pages)
+                    listings = [l for l in source.search(query, pages=config.study.pages) if not l.promoted]
                     gone_total += study.observe(niche["name"], listings, _now())
         finally:
             store.close()

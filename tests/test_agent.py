@@ -132,7 +132,8 @@ def test_client_builds_search_params():
     params = VintedClient.build_params(
         {"search_text": "levis 501", "price_to": 25, "brand_ids": [255, 10], "name": "ignoré"}, page=2
     )
-    assert params == {"page": 2, "per_page": 96, "search_text": "levis 501", "price_to": 25, "brand_ids": "255,10"}
+    assert params == {"page": 2, "per_page": 96, "search_text": "levis 501", "price_to": 25,
+                      "attribute_ids[brand]": "255,10", "brand_ids": "255,10"}
 
 
 # --- scénario complet -------------------------------------------------------
@@ -181,15 +182,19 @@ def test_config_rejects_unknown_keys(tmp_path):
 # --- diagnostic --------------------------------------------------------------
 
 class _FakeResponse:
-    def __init__(self, status, payload=None):
+    def __init__(self, status, payload=None, headers=None):
         self.status_code, self._payload = status, payload or {}
+        self.headers = headers or {"X-Anon-Id": "anon-test"}
+        self.text = ""
 
     def json(self):
         return self._payload
 
     def raise_for_status(self):
         if self.status_code >= 400:
-            raise RuntimeError(self.status_code)
+            import requests
+
+            raise requests.HTTPError(f"{self.status_code} Client Error", response=self)
 
 
 def test_diagnostic_against_fake_site(tmp_path, monkeypatch, capsys):
@@ -199,7 +204,7 @@ def test_diagnostic_against_fake_site(tmp_path, monkeypatch, capsys):
     deals["items"].sort(key=lambda i: -i["id"])
 
     def fake_get(self, url, params=None, timeout=None, headers=None):
-        if url.endswith("/api/v2/catalog/items"):
+        if url.endswith("/svc-catalogue/items"):
             return _FakeResponse(200, deals)
         if "/api/v2/users/" in url:
             return _FakeResponse(200, {"user": {"login": "x", "feedback_reputation": 0.96, "feedback_count": 12}})
@@ -219,3 +224,66 @@ def test_diagnostic_reports_block(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr("requests.Session.get", lambda *a, **k: _FakeResponse(403))
     assert diagnostic.run_diagnostic("www.vinted.fr", 0, "x", tmp_path / "d.json") == 1
     assert "bloque" in capsys.readouterr().out
+
+
+
+# --- nouvelle adresse de recherche (septembre 2026) ---------------------------
+
+NEW_FORMAT_ITEM = {
+    "content_source": "search_items", "favourite_count": 12, "id": 10006336415, "is_favourite": False,
+    "item_box": {"accessibility_label": "Jean Levi's 501 W32, Brand: Levi's, Condition: Very good, 18,50 €, 20,13 €",
+                 "first_line": "Levi's", "second_line": "Very good", "item_id": 10006336415},
+    "photo": {"full_size_url": "https://images.vinted.net/full.jpg",
+              "thumbnails": [{"url": "https://images.vinted.net/small.jpg", "width": 150},
+                             {"url": "https://images.vinted.net/big.jpg", "width": 800}]},
+}
+
+
+def test_parses_new_catalogue_format():
+    item = Listing.from_api(NEW_FORMAT_ITEM)
+    assert item.price == 18.5 and item.title == "Jean Levi's 501 W32"
+    assert item.brand == "Levi's" and item.condition == "Very good" and item.favourite_count == 12
+    assert item.photo_url == "https://images.vinted.net/full.jpg"
+    assert item.url == "https://www.vinted.fr/items/10006336415" and not item.promoted
+    promoted = Listing.from_api(dict(NEW_FORMAT_ITEM, content_source="search_promoted_items", id=5))
+    assert promoted.promoted
+
+
+def test_client_uses_api_host_with_session(monkeypatch):
+    calls = []
+
+    def fake_get(self, url, params=None, timeout=None, headers=None):
+        calls.append((url, dict(headers or {}), dict(params or {})))
+        if url == "https://www.vinted.fr/":
+            self.cookies.set("access_token_web", "jeton", domain="www.vinted.fr")
+            return _FakeResponse(200, headers={"X-Anon-Id": "abc-123"})
+        cookies = {c.name: c.domain for c in self.cookies}
+        assert cookies.get("access_token_web")  # le cookie est disponible pour l'hôte api
+        return _FakeResponse(200, {"items": [NEW_FORMAT_ITEM, dict(NEW_FORMAT_ITEM, id=7, item_box={
+            "accessibility_label": "Trop cher, 90,00 €"})]})
+
+    monkeypatch.setattr("requests.Session.get", fake_get)
+    monkeypatch.setattr(VintedClient, "_wait", lambda self: None)
+    client = VintedClient()
+    found = client.search({"search_text": "levis", "price_to": 25, "brand_ids": [255]}, pages=1)
+    url, headers, params = calls[-1]
+    assert url == "https://api.vinted.fr/svc-catalogue/items"
+    assert headers["X-Anon-Id"] == "abc-123" and headers["Origin"] == "https://www.vinted.fr"
+    assert params["attribute_ids[brand]"] == "255"
+    assert any(c.domain == "api.vinted.fr" and c.name == "access_token_web" for c in client.session.cookies)
+    assert [l.id for l in found] == [10006336415]  # l'annonce à 90 € est écartée par le budget
+
+
+def test_client_falls_back_to_legacy_search(monkeypatch):
+    def fake_get(self, url, params=None, timeout=None, headers=None):
+        if "svc-catalogue" in url:
+            return _FakeResponse(404)
+        if url.endswith("/api/v2/catalog/items"):
+            return _FakeResponse(200, {"items": [{"id": 1, "title": "A", "price": "10"}]})
+        return _FakeResponse(200)
+
+    monkeypatch.setattr("requests.Session.get", fake_get)
+    monkeypatch.setattr(VintedClient, "_wait", lambda self: None)
+    client = VintedClient()
+    assert [l.id for l in client.search({"search_text": "a"})] == [1]
+    assert client.last_search_url.endswith("/api/v2/catalog/items")

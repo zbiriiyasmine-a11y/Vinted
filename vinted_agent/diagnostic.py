@@ -41,11 +41,25 @@ def run_diagnostic(domain: str, delay: float, query: str, out: Path, emit=None) 
         _line(FAIL, f"Connexion impossible : {exc}")
         return 1
 
+    _line(OK if client.has_session_token else WARN,
+          "Cookie de session Vinted reçu" if client.has_session_token else "Cookie de session Vinted absent")
+    _line(OK if client.anon_id else WARN,
+          "Identifiant anonyme reçu" if client.anon_id else "Identifiant anonyme (X-Anon-Id) absent")
+
     # 2. Recherche
     params = client.build_params({"search_text": query, "order": "newest_first"}, page=1)
     try:
-        data = client._get("/api/v2/catalog/items", params)
-    except (VintedBlocked, requests.RequestException) as exc:
+        data = client.search_page(params)
+    except VintedBlocked as exc:
+        _line(FAIL, f"Recherche refusée : {exc}")
+        return 1
+    except requests.RequestException as exc:
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        body = ""
+        if getattr(exc, "response", None) is not None:
+            body = (exc.response.text or "")[:2000]
+        out.write_text(json.dumps({"params": params, "error": str(exc), "status": status, "body": body},
+                                  ensure_ascii=False, indent=1), encoding="utf-8")
         _line(FAIL, f"Recherche refusée : {exc}")
         return 1
     raw_items = data.get("items") or []
@@ -53,7 +67,7 @@ def run_diagnostic(domain: str, delay: float, query: str, out: Path, emit=None) 
         _line(FAIL, f"La recherche « {query} » ne renvoie aucune annonce (clés reçues : {list(data)[:10]})")
         out.write_text(json.dumps(data, ensure_ascii=False, indent=1)[:20000], encoding="utf-8")
         return 1
-    _line(OK, f"Recherche « {query} » : {len(raw_items)} annonces reçues")
+    _line(OK, f"Recherche « {query} » : {len(raw_items)} annonces reçues ({client.last_search_url})")
 
     # 3. Lecture des champs
     listings: list[Listing] = []
@@ -89,7 +103,10 @@ def run_diagnostic(domain: str, delay: float, query: str, out: Path, emit=None) 
             problems += 1 if essential else 0
 
     # 4. Ordre des numéros (base de l'étude de marché)
-    ids = [l.id for l in listings]
+    promoted = sum(1 for l in listings if l.promoted)
+    if promoted:
+        _line(OK, f"{promoted} annonce(s) sponsorisée(s) repérée(s) : elles sont exclues de l'étude de marché")
+    ids = [l.id for l in listings if not l.promoted]
     decreasing = sum(1 for a, b in zip(ids, ids[1:]) if a > b) / max(1, len(ids) - 1)
     if decreasing >= 0.8:
         _line(OK, f"Tri « plus récentes » cohérent ({decreasing:.0%} des numéros décroissants) : l'étude de marché fonctionnera")
@@ -106,7 +123,9 @@ def run_diagnostic(domain: str, delay: float, query: str, out: Path, emit=None) 
         else:
             _line(WARN, "Note des vendeurs indisponible : l'agent fonctionnera sans ce critère")
 
-    out.write_text(json.dumps({"params": params, "items": raw_items[:3]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    out.write_text(json.dumps({"url": client.last_search_url, "params": params,
+                               "top_level_keys": list(data), "pagination": data.get("pagination"),
+                               "items": raw_items[:3]}, ensure_ascii=False, indent=1), encoding="utf-8")
     emit("", f"Échantillon des données brutes enregistré dans {out}")
     if problems:
         emit("", "Des problèmes ont été détectés. Envoie ce résultat et le fichier ci-dessus pour adapter l'agent.")

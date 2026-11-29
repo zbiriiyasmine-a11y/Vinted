@@ -132,15 +132,19 @@ def test_jobs_resume_after_restart(tmp_path):
 
 
 class _Resp:
-    def __init__(self, status, payload=None):
+    def __init__(self, status, payload=None, headers=None):
         self.status_code, self._payload = status, payload or {}
+        self.headers = headers or {"X-Anon-Id": "anon-test"}
+        self.text = ""
 
     def json(self):
         return self._payload
 
     def raise_for_status(self):
         if self.status_code >= 400:
-            raise RuntimeError(self.status_code)
+            import requests
+
+            raise requests.HTTPError(f"{self.status_code} Client Error", response=self)
 
 
 def _diag(client, timeout=10):
@@ -160,7 +164,7 @@ def test_diagnostic_runs_in_background(client, monkeypatch):
     deals["items"].sort(key=lambda i: -i["id"])
 
     def fake_get(self, url, params=None, timeout=None, headers=None):
-        if url.endswith("/api/v2/catalog/items"):
+        if url.endswith("/svc-catalogue/items"):
             return _Resp(200, deals)
         if "/api/v2/users/" in url:
             return _Resp(200, {"user": {"feedback_reputation": 0.9, "feedback_count": 3}})

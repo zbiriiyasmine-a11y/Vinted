@@ -284,7 +284,8 @@ def run_study(source: Source, store: StudyStore, niches: list[dict], pages: int,
         # L'étude porte sur tout le marché de la niche : pas de prix maximum ni de filtre d'état.
         query = {k: v for k, v in niche.items() if k not in ("name", "price_to", "status_ids")}
         query["order"] = "newest_first"
-        listings = source.search(query, pages=pages)
+        # Les annonces sponsorisées sont anciennes et remontées artificiellement : hors étude.
+        listings = [l for l in source.search(query, pages=pages) if not l.promoted]
         result[niche["name"]] = store.observe(niche["name"], listings, now)
     return result
 
