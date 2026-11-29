@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 import os
 import shutil
 import subprocess
@@ -53,9 +54,11 @@ def latest_commit(timeout: float = 10) -> dict:
     resp.raise_for_status()
     data = resp.json()
     message = (data.get("commit") or {}).get("message") or ""
+    title = message.splitlines()[0] if message else ""
+    title = re.sub(r"^\w+(\([^)]*\))?!?:\s*", "", title)  # « feat(mac): … » → « … »
     return {
         "sha": data["sha"],
-        "title": message.splitlines()[0] if message else "",
+        "title": title[:1].upper() + title[1:],
         "date": ((data.get("commit") or {}).get("committer") or {}).get("date"),
     }
 
