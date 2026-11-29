@@ -60,7 +60,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>AgentVinted</string>
   <key>CFBundleIconFile</key><string>icone</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>2.0</string>
+  <key>CFBundleShortVersionString</key><string>2.1</string>
+  <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST
 
@@ -84,11 +85,18 @@ fi
 mkdir -p donnees
 echo "--- Démarrage $(date) ---" >> "$LOG"
 # caffeinate : le Mac ne se met pas en veille tant que l'agent tourne.
-nohup /usr/bin/caffeinate -i "$DIR/.venv/bin/python" -m vinted_agent.app --no-browser >> "$LOG" 2>&1 &
+/usr/bin/caffeinate -i "$DIR/.venv/bin/python" -m vinted_agent.app --no-browser >> "$LOG" 2>&1 &
+PID=$!
 for i in $(seq 1 40); do
   sleep 0.5
+  if ! kill -0 "$PID" 2>/dev/null; then break; fi
   if /usr/bin/curl -sf -m 1 "$URL/api/status" >/dev/null 2>&1; then
-    /usr/bin/open "$URL"; exit 0
+    /usr/bin/open "$URL"
+    # macOS ferme tout ce que l'app a lancé quand elle se termine : l'app reste donc ouverte,
+    # en arrière-plan (sans icône dans le Dock), tant que l'agent tourne.
+    wait "$PID"
+    echo "--- Arrêt $(date) ---" >> "$LOG"
+    exit 0
   fi
 done
 alert "L’agent n’a pas pu démarrer. Le journal d’erreurs va s’ouvrir : envoie son contenu pour obtenir de l’aide."
