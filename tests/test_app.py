@@ -1,0 +1,131 @@
+import time
+
+import pytest
+
+flask = pytest.importorskip("flask")
+
+from vinted_agent.app import create_app  # noqa: E402
+from vinted_agent.demo import FixtureSource  # noqa: E402
+
+PHONE = {"REMOTE_ADDR": "192.168.1.20"}
+
+
+@pytest.fixture()
+def app(tmp_path):
+    app = create_app(tmp_path, source_factory=lambda config: FixtureSource())
+    app.config["TESTING"] = True
+    yield app
+    jobs = app.config["JOBS"]
+    jobs.study.stop()
+    jobs.deals.stop()
+
+
+@pytest.fixture()
+def client(app):
+    return app.test_client()
+
+
+def _wait(job, timeout=10):
+    end = time.time() + timeout
+    while time.time() < end:
+        if job._thread is None or not job._thread.is_alive():
+            return
+        time.sleep(0.05)
+    raise AssertionError("tâche trop longue")
+
+
+def test_pages_and_status(client):
+    assert b"Agent Vinted" in client.get("/").data
+    assert client.get("/static/app.js").status_code == 200
+    status = client.get("/api/status").get_json()
+    assert status["local"] is True and status["jobs"]["etude"]["running"] is False
+
+
+def test_default_settings_have_study_niches(client):
+    s = client.get("/api/settings").get_json()
+    assert len(s["niches"]) == 20 and all(n["etude"] for n in s["niches"])
+    assert s["ai_key_set"] in (True, False)
+
+
+def test_settings_validation_and_save(client):
+    s = client.get("/api/settings").get_json()
+    niches = s["niches"]
+    niches[0].update(affaires=True, price_to="25", resale_price="", min_profit="10,5")
+    saved = client.put("/api/settings", json={"niches": niches, "targets": {"min_roi": 0.5}}).get_json()
+    first = saved["niches"][0]
+    assert first["affaires"] is True and first["price_to"] == 25.0 and first["min_profit"] == 10.5
+    assert "resale_price" not in first
+    assert saved["targets"]["min_roi"] == 0.5
+    bad = client.put("/api/settings", json={"niches": [{"name": "", "search_text": "x"}]})
+    assert bad.status_code == 400
+
+
+def test_phone_access_requires_code(app, client):
+    assert client.get("/api/status", environ_base=PHONE).status_code == 403
+    token = (app.config["JOBS"].data_dir / "code-acces.txt").read_text().strip()
+    resp = client.get(f"/?code={token}", environ_base=PHONE)
+    assert resp.status_code == 302
+    assert client.get("/api/status", environ_base=PHONE).status_code == 200  # cookie posé
+    assert client.get("/api/phone-qr.svg", environ_base=PHONE).status_code == 403  # QR : Mac uniquement
+
+
+def test_deals_scan_and_purchase_flow(app, client):
+    s = client.get("/api/settings").get_json()
+    niches = s["niches"]
+    niches[0].update(affaires=True, price_to=25, inbound_shipping=4.5)
+    client.put("/api/settings", json={"niches": niches, "general": {"check_sellers": False}})
+
+    client.post("/api/jobs/affaires/now")
+    _wait(app.config["JOBS"].deals)
+    assert app.config["JOBS"].deals.state.last_error is None
+
+    deals = client.get("/api/deals").get_json()
+    good = [d for d in deals if d["decision"] in ("ACHETER", "NÉGOCIER")]
+    assert good and deals == sorted(deals, key=lambda d: -d["score"])
+    nego = next(d for d in deals if d["decision"] == "NÉGOCIER")
+    assert nego["message"] and nego["offer_price"]
+
+    pid = client.post(f"/api/deals/{nego['id']}/bought", json={"price": nego["offer_price"]}).get_json()["id"]
+    assert all(d["id"] != nego["id"] for d in client.get("/api/deals").get_json())  # retirée de la liste
+
+    client.put(f"/api/purchases/{pid}", json={"status": "vendu", "sale_price": "39"})
+    data = client.get("/api/purchases").get_json()
+    item = data["items"][0]
+    assert item["sale_date"] and item["profit"] == round(39 - item["total_cost"], 2)
+    assert data["summary"]["sold"] == 1
+
+
+def test_manual_purchase_and_delete(client):
+    assert client.post("/api/purchases", json={"title": ""}).status_code == 400
+    pid = client.post("/api/purchases", json={"title": "Veste", "buy_price": "20"}).get_json()["id"]
+    assert client.get("/api/purchases").get_json()["summary"]["in_stock"] == 1
+    client.delete(f"/api/purchases/{pid}")
+    assert client.get("/api/purchases").get_json()["items"] == []
+
+
+def test_study_job_runs(app, client):
+    client.post("/api/jobs/etude/start")
+    jobs = app.config["JOBS"]
+    end = time.time() + 10
+    while time.time() < end and not jobs.study.state.last_run:
+        time.sleep(0.05)
+    assert jobs.study.state.running and jobs.study.state.last_error is None
+    assert client.get("/api/study").get_json()["runs"] == 1
+    client.post("/api/jobs/etude/stop")
+    _wait(jobs.study)
+    assert not jobs.study.state.running
+
+
+def test_jobs_resume_after_restart(tmp_path):
+    first = create_app(tmp_path, source_factory=lambda c: FixtureSource())
+    first.config["JOBS"].study.start()
+    first.config["JOBS"].study.stop()
+    first.config["JOBS"].deals.start()
+    _wait(first.config["JOBS"].study)
+    second = create_app(tmp_path, source_factory=lambda c: FixtureSource())
+    second.config["JOBS"].resume()
+    try:
+        assert second.config["JOBS"].deals.state.running and not second.config["JOBS"].study.state.running
+    finally:
+        first.config["JOBS"].deals.stop()
+        second.config["JOBS"].deals.stop()

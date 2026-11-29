@@ -1,5 +1,15 @@
 # Agent Vinted : achat-revente
 
+Une application pour ton Mac (et ton téléphone) qui t'aide à choisir tes niches, trouver les annonces rentables et suivre ton bénéfice.
+
+- **Étude de marché** : ventes par jour, délai de vente, prix réels de vente et marge possible pour chaque niche, avec une recommandation : se concentrer, à tester, éviter.
+- **Bonnes affaires** : les annonces rentables avec le prix maximum à payer, l'offre à proposer et le message prêt à copier.
+- **Mes achats** : ton stock, tes ventes et ton bénéfice réel.
+- **Réglages** : tes niches, ta marge minimum et tes frais, modifiables sans toucher à aucun fichier.
+
+<p align="center"><img src="docs/etude-de-marche.png" width="600" alt="Écran Étude de marché"> <img src="docs/telephone.png" width="200" alt="Écran Bonnes affaires sur téléphone"></p>
+<p align="center"><i>Captures réalisées avec des données d'exemple.</i></p>
+
 Cet agent surveille Vinted pour les niches que tu choisis. Pour chaque annonce, il calcule ta marge réelle et te dit quoi faire : **acheter**, **négocier** (avec le prix à proposer et le message prêt à copier), **vérifier** (annonce suspecte) ou **ignorer**.
 
 Il n'achète rien et n'envoie aucun message à ta place : il prépare la décision, c'est toi qui cliques.
@@ -18,52 +28,46 @@ Il n'achète rien et n'envoie aucun message à ta place : il prépare la décisi
 | Vérifier les photos (option) | Claude examine les photos des meilleurs candidats : risque de contrefaçon, état réel, défauts, attrait à la revente, questions à poser au vendeur. |
 | Réagir vite | En mode surveillance, une alerte arrive sur ton téléphone (ntfy) dès qu'une nouvelle affaire apparaît. |
 
-## Démarrage rapide (sans connaissances techniques)
+## Installation sur Mac
 
 ### 1. Installer Python (une seule fois)
 
-Télécharge Python 3.11 ou plus récent sur https://www.python.org/downloads/ et installe-le.
-**Sur Windows**, coche bien la case **« Add python.exe to PATH »** au début de l'installation.
+Télécharge Python sur https://www.python.org/downloads/ (bouton **Download Python**), ouvre le fichier `.pkg` et suis l'installation.
 
 ### 2. Télécharger l'agent
 
-Sur la page GitHub du dépôt, clique sur le bouton vert **Code**, puis **Download ZIP**. Décompresse le fichier dans un dossier de ton choix, par exemple `Documents/Vinted`.
+Sur la page GitHub du dépôt, clique sur le bouton vert **Code**, puis **Download ZIP**. Double-clique sur le ZIP dans **Téléchargements** : il crée un dossier `Vinted-main`. Tu peux le ranger où tu veux, par exemple dans Documents. Si tu le déplaces plus tard, relance simplement l'installation.
 
-### 3. Lancer l'agent
+### 3. Installer l'app (une seule fois)
 
-- **Windows** : double-clique sur `lancer-windows.bat`.
-- **Mac** : fais un clic droit sur `lancer-mac.command`, puis **Ouvrir**. La première fois seulement, macOS demande une confirmation.
+1. Ouvre le **Terminal** : Cmd + Espace, tape « Terminal », puis Entrée.
+2. Tape `bash ` (avec un espace), fais glisser le fichier **installer-mac.command** du dossier dans la fenêtre du Terminal, puis appuie sur Entrée.
 
-Au premier lancement, l'installation prend environ une minute. Un menu apparaît ensuite :
+L'installation prend environ une minute. Elle crée l'app **Agent Vinted** dans ton dossier Applications et l'ouvre. Fais-la glisser dans le Dock pour l'avoir toujours sous la main.
 
-```
-1) Vérifier la connexion à Vinted (à faire en premier)
-2) Lancer l'étude de marché (laisser tourner 3 à 7 jours)
-3) Voir le rapport de l'étude de marché
-4) Chercher les bonnes affaires maintenant
-5) Surveiller les bonnes affaires en continu
-6) Modifier la configuration
-```
+### 4. Utiliser l'app
 
-### 4. Vérifier la connexion (choix 1)
+Double-clique sur **Agent Vinted** : l'interface s'ouvre dans ton navigateur.
 
-Le diagnostic contrôle que l'agent accède bien à Vinted et lit correctement les annonces : prix, marque, état, vendeur… Il enregistre un petit échantillon des données dans `diagnostic-vinted.json`.
+1. **Étude de marché → Vérifier la connexion à Vinted.** Si un problème s'affiche, envoie une capture de la fenêtre et le fichier `donnees/diagnostic-vinted.json`.
+2. **Démarrer la collecte**, puis laisse le Mac allumé 3 à 7 jours. L'agent empêche la mise en veille tant qu'il tourne. Garde l'écran du MacBook ouvert et l'ordinateur branché : capot fermé, il se met en veille quand même.
+3. Consulte le classement des niches. Sur une niche recommandée, clique sur **Surveiller les bonnes affaires**.
+4. Onglet **Bonnes affaires → Activer la surveillance**.
+5. Quand tu achètes : **Je l'ai acheté**. Quand tu revends, passe l'article en « vendu » dans **Mes achats**.
 
-- **« Tout est prêt »** : passe à l'étape suivante.
-- **Un problème est signalé** : envoie le résultat affiché et le fichier `diagnostic-vinted.json` pour que l'agent soit adapté. Vinted modifie parfois le format de ses données.
+Si tu fermes l'app ou redémarres le Mac, rouvre **Agent Vinted** : la collecte reprend toute seule.
 
-### 5. Lancer l'étude de marché (choix 2)
+### 5. Sur ton téléphone
 
-L'agent relève les annonces de 20 niches toutes les 2 heures. Laisse la fenêtre ouverte **3 à 7 jours**, ordinateur allumé et connecté. Pour que l'ordinateur ne se mette pas en veille :
+Dans **Réglages → Sur ton téléphone**, scanne le QR code avec l'appareil photo de ton téléphone. Le téléphone doit être sur le **même Wi-Fi** que le Mac, et le Mac doit rester allumé avec l'agent ouvert.
 
-- **Windows** : Paramètres → Système → Alimentation → Mise en veille : « Jamais » ;
-- **Mac** : le lanceur empêche lui-même la mise en veille tant que la fenêtre est ouverte. Laisse simplement le Mac branché et l'écran ouvert : capot fermé, un MacBook se met en veille quand même.
+- Sur iPhone, dans Safari : Partager → « Sur l'écran d'accueil » pour avoir l'icône comme une vraie application.
+- Si macOS demande d'autoriser les connexions entrantes pour « Python », clique sur **Autoriser**.
+- Un code secret, intégré au QR code, empêche les autres appareils du Wi-Fi d'accéder à l'agent.
 
-Tu peux consulter le rapport à tout moment avec le choix 3, depuis une deuxième fenêtre du lanceur. Les chiffres deviennent fiables après une journée environ, et solides après 3 jours. Si tu arrêtes l'étude et la relances plus tard, elle reprend avec les données déjà collectées.
+### Windows
 
-### 6. Choisir tes niches, puis acheter
-
-Une fois les niches choisies, indique-les dans la configuration (choix 6, sections `[[searches]]`). Utilise ensuite le choix 4 ou 5 pour trouver les annonces rentables dans ces niches.
+Double-clique sur `lancer-windows.bat` : il installe tout au premier lancement et ouvre l'interface.
 
 ## Utilisation en ligne de commande
 

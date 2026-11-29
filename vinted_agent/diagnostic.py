@@ -17,12 +17,16 @@ from .models import Listing
 OK, WARN, FAIL = "OK ", "!! ", "XX "
 
 
-def _line(status: str, text: str) -> None:
-    print(f"  [{status.strip() or 'OK'}] {text}")
+def run_diagnostic(domain: str, delay: float, query: str, out: Path, emit=None) -> int:
+    """Renvoie 0 si tout va bien. `emit(statut, texte)` reçoit chaque ligne (affichage par défaut)."""
+    if emit is None:
+        def emit(status: str, text: str) -> None:
+            print(f"  [{status.strip()}] {text}" if status else text)
 
+    def _line(status: str, text: str) -> None:
+        emit(status.strip() or "OK", text)
 
-def run_diagnostic(domain: str, delay: float, query: str, out: Path) -> int:
-    print(f"Diagnostic de la connexion à {domain}\n")
+    emit("", f"Diagnostic de la connexion à {domain}")
     client = VintedClient(domain, delay_seconds=delay)
     problems = 0
 
@@ -103,9 +107,9 @@ def run_diagnostic(domain: str, delay: float, query: str, out: Path) -> int:
             _line(WARN, "Note des vendeurs indisponible : l'agent fonctionnera sans ce critère")
 
     out.write_text(json.dumps({"params": params, "items": raw_items[:3]}, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"\nÉchantillon des données brutes enregistré dans {out}")
+    emit("", f"Échantillon des données brutes enregistré dans {out}")
     if problems:
-        print("\nDes problèmes ont été détectés. Envoie le fichier ci-dessus et ce résultat pour adapter l'agent.")
+        emit("", "Des problèmes ont été détectés. Envoie ce résultat et le fichier ci-dessus pour adapter l'agent.")
         return 1
-    print("\nTout est prêt. Lance l'étude de marché : python -m vinted_agent etude --watch")
+    emit("", "Tout est prêt : tu peux lancer l'étude de marché.")
     return 0

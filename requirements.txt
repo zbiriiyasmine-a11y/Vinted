@@ -1,5 +1,7 @@
 requests>=2.31
-# Analyse IA (facultative, section [ai] du fichier de configuration)
+flask>=3.0          # application avec interface
+segno>=1.6          # QR code d'accès depuis le téléphone
+# Analyse des photos par l'IA (facultative)
 anthropic>=2.14
 pydantic>=2.6
 # Tests

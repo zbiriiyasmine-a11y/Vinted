@@ -56,10 +56,10 @@ def _scan_once(config, source, store, analyzer, out_dir: Path, notify_new: bool)
 
 def _study(config, args) -> int:
     from .client import VintedBlocked, VintedClient
-    from .market_study import DEFAULT_NICHES, StudyStore, ranking, run_study
+    from .market_study import StudyStore, ranking, run_study
     from .study_report import write_study_html
 
-    niches = config.niches or DEFAULT_NICHES
+    niches = config.study_niches()
     store = Store(config.general.db_path)
     study = StudyStore(store.conn)
     client = VintedClient(config.general.domain, config.general.request_delay_seconds)
@@ -153,7 +153,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "etude":
         return _study(config, args)
 
-    if not config.searches:
+    if not config.deal_searches():
         log.error("Ajoute au moins une section [[searches]] dans %s pour lancer un scan.", args.config)
         return 1
 

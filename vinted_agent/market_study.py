@@ -281,7 +281,8 @@ def run_study(source: Source, store: StudyStore, niches: list[dict], pages: int,
     now = now or datetime.now(timezone.utc)
     result = {}
     for niche in niches:
-        query = {k: v for k, v in niche.items() if k != "name"}
+        # L'étude porte sur tout le marché de la niche : pas de prix maximum ni de filtre d'état.
+        query = {k: v for k, v in niche.items() if k not in ("name", "price_to", "status_ids")}
         query["order"] = "newest_first"
         listings = source.search(query, pages=pages)
         result[niche["name"]] = store.observe(niche["name"], listings, now)

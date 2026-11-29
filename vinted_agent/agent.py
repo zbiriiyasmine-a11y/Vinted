@@ -100,7 +100,7 @@ class Agent:
         return SearchResult(name, stats.sample_size if stats else 0, stats.median if stats else None, opportunities, set())
 
     def run(self) -> list[SearchResult]:
-        results = [self.scan_search(s) for s in self.config.searches]
+        results = [self.scan_search(s) for s in self.config.deal_searches()]
         all_opps = [o for r in results for o in r.opportunities]
 
         if self.analyzer and self.config.ai.enabled:

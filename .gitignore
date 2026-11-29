@@ -3,5 +3,9 @@ __pycache__/
 .pytest_cache/
 config.toml
 *.db
+*.db-wal
+*.db-shm
 rapports/
 rapports-demo/
+donnees/
+diagnostic-vinted.json
