@@ -1,0 +1,784 @@
+{
+ "items": [
+  {
+   "id": 1000,
+   "title": "Jean Levi's 501 comparable 0",
+   "price": {
+    "amount": "28.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1000-jean-levi's-501-comparable-0",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 900,
+    "login": "vendeur0",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1001,
+   "title": "Jean Levi's 501 comparable 1",
+   "price": {
+    "amount": "30.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1001-jean-levi's-501-comparable-1",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 901,
+    "login": "vendeur1",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1002,
+   "title": "Jean Levi's 501 comparable 2",
+   "price": {
+    "amount": "32.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1002-jean-levi's-501-comparable-2",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 902,
+    "login": "vendeur2",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1003,
+   "title": "Jean Levi's 501 comparable 3",
+   "price": {
+    "amount": "35.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1003-jean-levi's-501-comparable-3",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 903,
+    "login": "vendeur3",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1004,
+   "title": "Jean Levi's 501 comparable 4",
+   "price": {
+    "amount": "35.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1004-jean-levi's-501-comparable-4",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 904,
+    "login": "vendeur4",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1005,
+   "title": "Jean Levi's 501 comparable 5",
+   "price": {
+    "amount": "36.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1005-jean-levi's-501-comparable-5",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 905,
+    "login": "vendeur5",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1006,
+   "title": "Jean Levi's 501 comparable 6",
+   "price": {
+    "amount": "38.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1006-jean-levi's-501-comparable-6",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 906,
+    "login": "vendeur6",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1007,
+   "title": "Jean Levi's 501 comparable 7",
+   "price": {
+    "amount": "38.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1007-jean-levi's-501-comparable-7",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 907,
+    "login": "vendeur7",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1008,
+   "title": "Jean Levi's 501 comparable 8",
+   "price": {
+    "amount": "40.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1008-jean-levi's-501-comparable-8",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 908,
+    "login": "vendeur8",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1009,
+   "title": "Jean Levi's 501 comparable 9",
+   "price": {
+    "amount": "40.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1009-jean-levi's-501-comparable-9",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 909,
+    "login": "vendeur9",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1010,
+   "title": "Jean Levi's 501 comparable 10",
+   "price": {
+    "amount": "40.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1010-jean-levi's-501-comparable-10",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 910,
+    "login": "vendeur10",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1011,
+   "title": "Jean Levi's 501 comparable 11",
+   "price": {
+    "amount": "42.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1011-jean-levi's-501-comparable-11",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 911,
+    "login": "vendeur11",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1012,
+   "title": "Jean Levi's 501 comparable 12",
+   "price": {
+    "amount": "42.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1012-jean-levi's-501-comparable-12",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 912,
+    "login": "vendeur12",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1013,
+   "title": "Jean Levi's 501 comparable 13",
+   "price": {
+    "amount": "44.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1013-jean-levi's-501-comparable-13",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 913,
+    "login": "vendeur13",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1014,
+   "title": "Jean Levi's 501 comparable 14",
+   "price": {
+    "amount": "45.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1014-jean-levi's-501-comparable-14",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 914,
+    "login": "vendeur14",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1015,
+   "title": "Jean Levi's 501 comparable 15",
+   "price": {
+    "amount": "45.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1015-jean-levi's-501-comparable-15",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 915,
+    "login": "vendeur15",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1016,
+   "title": "Jean Levi's 501 comparable 16",
+   "price": {
+    "amount": "46.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1016-jean-levi's-501-comparable-16",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 916,
+    "login": "vendeur16",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1017,
+   "title": "Jean Levi's 501 comparable 17",
+   "price": {
+    "amount": "48.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1017-jean-levi's-501-comparable-17",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 917,
+    "login": "vendeur17",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1018,
+   "title": "Jean Levi's 501 comparable 18",
+   "price": {
+    "amount": "50.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1018-jean-levi's-501-comparable-18",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 918,
+    "login": "vendeur18",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1019,
+   "title": "Jean Levi's 501 comparable 19",
+   "price": {
+    "amount": "52.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1019-jean-levi's-501-comparable-19",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 919,
+    "login": "vendeur19",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1020,
+   "title": "Jean Levi's 501 comparable 20",
+   "price": {
+    "amount": "55.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1020-jean-levi's-501-comparable-20",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 920,
+    "login": "vendeur20",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1021,
+   "title": "Jean Levi's 501 comparable 21",
+   "price": {
+    "amount": "30.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1021-jean-levi's-501-comparable-21",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 921,
+    "login": "vendeur21",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1022,
+   "title": "Jean Levi's 501 comparable 22",
+   "price": {
+    "amount": "33.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1022-jean-levi's-501-comparable-22",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 922,
+    "login": "vendeur22",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1023,
+   "title": "Jean Levi's 501 comparable 23",
+   "price": {
+    "amount": "37.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1023-jean-levi's-501-comparable-23",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 923,
+    "login": "vendeur23",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1024,
+   "title": "Jean Levi's 501 comparable 24",
+   "price": {
+    "amount": "39.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1024-jean-levi's-501-comparable-24",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 924,
+    "login": "vendeur24",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1025,
+   "title": "Jean Levi's 501 comparable 25",
+   "price": {
+    "amount": "41.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1025-jean-levi's-501-comparable-25",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 925,
+    "login": "vendeur25",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1026,
+   "title": "Jean Levi's 501 comparable 26",
+   "price": {
+    "amount": "43.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1026-jean-levi's-501-comparable-26",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 926,
+    "login": "vendeur26",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1027,
+   "title": "Jean Levi's 501 comparable 27",
+   "price": {
+    "amount": "47.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1027-jean-levi's-501-comparable-27",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 927,
+    "login": "vendeur27",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1028,
+   "title": "Jean Levi's 501 comparable 28",
+   "price": {
+    "amount": "120.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1028-jean-levi's-501-comparable-28",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 928,
+    "login": "vendeur28",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 1029,
+   "title": "Jean Levi's 501 comparable 29",
+   "price": {
+    "amount": "5.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1029-jean-levi's-501-comparable-29",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795946234
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 929,
+    "login": "vendeur29",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  }
+ ]
+}

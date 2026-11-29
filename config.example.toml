@@ -1,0 +1,51 @@
+# Configuration de l'agent Vinted. Copie ce fichier en config.toml et adapte-le.
+
+[general]
+domain = "www.vinted.fr"
+request_delay_seconds = 3        # pause entre deux requêtes (reste raisonnable pour ne pas être bloqué)
+db_path = "vinted.db"            # historique local des prix et des décisions
+report_dir = "rapports"
+market_refresh_hours = 12        # fréquence de mise à jour des prix du marché
+market_pages = 2                 # pages de comparables (96 annonces par page)
+check_sellers = true             # vérifie la note des vendeurs des annonces intéressantes
+notify_url = ""                  # ex. "https://ntfy.sh/un-nom-secret-a-toi" pour des alertes sur le téléphone
+notify_min_score = 60
+
+[costs]
+buyer_protection_fixed = 0.70    # Protection acheteurs Vinted : 0,70 € + 5 % du prix (vérifie le barème actuel)
+buyer_protection_rate = 0.05
+inbound_shipping = 3.50          # livraison payée à l'achat (dépend du poids)
+packaging_cost = 0.50
+resale_extra_costs = 0.0         # boost, pressing, retouches…
+
+[targets]
+min_profit = 8.0                 # bénéfice net minimum par article
+min_roi = 0.40                   # 40 % de rentabilité minimum
+resale_price_factor = 0.85       # les prix affichés surestiment les prix réels de vente
+min_offer_ratio = 0.70           # n'envoie pas d'offre sous 70 % du prix affiché
+
+[ai]
+enabled = false                  # true pour faire analyser les photos par Claude (nécessite ANTHROPIC_API_KEY)
+model = "claude-opus-5-5"
+effort = "medium"
+max_items_per_scan = 10          # seuls les meilleurs candidats sont envoyés à l'IA
+
+# Une section [[searches]] par niche surveillée. Les réglages de [costs] et [targets]
+# peuvent être redéfinis ici pour une recherche précise.
+[[searches]]
+name = "Levi's 501"
+search_text = "levis 501"
+price_to = 25
+pages = 1
+inbound_shipping = 4.50
+# resale_price = 35              # si tu connais ton prix de revente réel, il remplace l'estimation
+# brand_ids = [255]              # identifiants visibles dans l'URL de recherche Vinted
+# size_ids = [207, 208]
+# status_ids = [6, 1, 2]         # 6 = neuf avec étiquette, 1 = neuf sans étiquette, 2 = très bon état
+
+[[searches]]
+name = "Doudounes The North Face"
+search_text = "the north face nuptse"
+price_to = 90
+min_profit = 25
+inbound_shipping = 6.00

@@ -1,0 +1,6 @@
+requests>=2.31
+# Analyse IA (facultative, section [ai] du fichier de configuration)
+anthropic>=2.14
+pydantic>=2.6
+# Tests
+pytest>=8

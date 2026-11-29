@@ -1,0 +1,212 @@
+{
+ "items": [
+  {
+   "id": 1,
+   "title": "Levi's 501 brut W32 L32",
+   "price": {
+    "amount": "12.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/1-levi's-501-brut-w32-l32",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795962434
+    }
+   },
+   "favourite_count": 8,
+   "view_count": 80,
+   "user": {
+    "id": 1,
+    "login": "marie_vintage",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 2,
+   "title": "Levi's 501 vintage made in USA",
+   "price": {
+    "amount": "15.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Bon état",
+   "url": "/items/2-levi's-501-vintage-made-in-usa",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795958834
+    }
+   },
+   "favourite_count": 12,
+   "view_count": 120,
+   "user": {
+    "id": 1,
+    "login": "marie_vintage",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 3,
+   "title": "Jean Levi's 501 noir",
+   "price": {
+    "amount": "20.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/3-jean-levi's-501-noir",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795856234
+    }
+   },
+   "favourite_count": 2,
+   "view_count": 20,
+   "user": {
+    "id": 2,
+    "login": "jules75",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 4,
+   "title": "Levi's 501 neuf avec étiquette",
+   "price": {
+    "amount": "24.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Neuf avec étiquette",
+   "url": "/items/4-levi's-501-neuf-avec-étiquette",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795953434
+    }
+   },
+   "favourite_count": 15,
+   "view_count": 150,
+   "user": {
+    "id": 3,
+    "login": "lea_dressing",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 5,
+   "title": "Levi's 501 petite tache au genou",
+   "price": {
+    "amount": "10.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Satisfaisant",
+   "url": "/items/5-levi's-501-petite-tache-au-gen",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795928234
+    }
+   },
+   "favourite_count": 1,
+   "view_count": 10,
+   "user": {
+    "id": 4,
+    "login": "tom_b",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  },
+  {
+   "id": 6,
+   "title": "Jean type Levi's 501 coupe droite",
+   "price": {
+    "amount": "9.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Sans marque",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/6-jean-type-levi's-501-coupe-dro",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795957034
+    }
+   },
+   "favourite_count": 3,
+   "view_count": 30,
+   "user": {
+    "id": 5,
+    "login": "nouveau_compte",
+    "feedback_reputation": null,
+    "feedback_count": 0
+   }
+  },
+  {
+   "id": 7,
+   "title": "Levi's 501 délavé W30",
+   "price": {
+    "amount": "25.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Bon état",
+   "url": "/items/7-levi's-501-délavé-w30",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795676234
+    }
+   },
+   "favourite_count": 0,
+   "view_count": 0,
+   "user": {
+    "id": 6,
+    "login": "sarah_m",
+    "feedback_reputation": 0.78,
+    "feedback_count": 9
+   }
+  },
+  {
+   "id": 8,
+   "title": "Levi's 501 bleu clair",
+   "price": {
+    "amount": "18.00",
+    "currency_code": "EUR"
+   },
+   "brand_title": "Levi's",
+   "size_title": "W32",
+   "status": "Très bon état",
+   "url": "/items/8-levi's-501-bleu-clair",
+   "photo": {
+    "url": "",
+    "high_resolution": {
+     "timestamp": 1795921034
+    }
+   },
+   "favourite_count": 4,
+   "view_count": 40,
+   "user": {
+    "id": 7,
+    "login": "paul_r",
+    "feedback_reputation": 0.97,
+    "feedback_count": 40
+   }
+  }
+ ]
+}
