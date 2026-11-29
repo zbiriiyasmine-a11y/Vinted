@@ -15,6 +15,9 @@ fi
 [ -f config.toml ] || cp config.example.toml config.toml
 
 PY=.venv/bin/python
+# Empêche la mise en veille du Mac pendant l'étude et la surveillance (tant que la fenêtre est ouverte).
+AWAKE=""
+command -v caffeinate >/dev/null 2>&1 && AWAKE="caffeinate -i"
 while true; do
   echo ""
   echo "=== Agent Vinted ==="
@@ -28,10 +31,10 @@ while true; do
   read -r -p "Ton choix : " choix
   case "$choix" in
     1) $PY -m vinted_agent diagnostic ;;
-    2) $PY -m vinted_agent etude --watch ;;
+    2) $AWAKE $PY -m vinted_agent etude --watch ;;
     3) $PY -m vinted_agent etude --rapport && open rapports/etude-marche.html 2>/dev/null ;;
     4) $PY -m vinted_agent scan && open rapports/dernier-rapport.html 2>/dev/null ;;
-    5) $PY -m vinted_agent watch ;;
+    5) $AWAKE $PY -m vinted_agent watch ;;
     6) open -e config.toml 2>/dev/null || ${EDITOR:-nano} config.toml ;;
     0) exit 0 ;;
   esac

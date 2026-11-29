@@ -57,7 +57,7 @@ Le diagnostic contrôle que l'agent accède bien à Vinted et lit correctement l
 L'agent relève les annonces de 20 niches toutes les 2 heures. Laisse la fenêtre ouverte **3 à 7 jours**, ordinateur allumé et connecté. Pour que l'ordinateur ne se mette pas en veille :
 
 - **Windows** : Paramètres → Système → Alimentation → Mise en veille : « Jamais » ;
-- **Mac** : Réglages Système → Économiseur d'énergie (ou Batterie) → empêcher la mise en veille automatique.
+- **Mac** : le lanceur empêche lui-même la mise en veille tant que la fenêtre est ouverte. Laisse simplement le Mac branché et l'écran ouvert : capot fermé, un MacBook se met en veille quand même.
 
 Tu peux consulter le rapport à tout moment avec le choix 3, depuis une deuxième fenêtre du lanceur. Les chiffres deviennent fiables après une journée environ, et solides après 3 jours. Si tu arrêtes l'étude et la relances plus tard, elle reprend avec les données déjà collectées.
 
