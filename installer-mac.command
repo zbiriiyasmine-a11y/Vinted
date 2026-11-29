@@ -3,7 +3,10 @@
 # À lancer une seule fois (et à nouveau après une mise à jour de l'agent).
 set -e
 cd "$(dirname "$0")"
-DIR="$(pwd)"
+SRC="$(pwd)"
+# L'agent est copié dans ton dossier personnel : macOS bloque l'accès des apps aux dossiers
+# Téléchargements, Documents et Bureau, ce qui empêcherait l'app de démarrer.
+DIR="$HOME/Agent Vinted"
 APP="$HOME/Applications/Agent Vinted.app"
 
 echo "=== Installation de l'agent Vinted ==="
@@ -25,11 +28,21 @@ if [ -z "$PY" ]; then
 fi
 echo "Python trouvé : $("$PY" --version)"
 
-# 2. Fichiers téléchargés : on retire le marquage « téléchargé d'Internet »
+# 2. Copie de l'agent dans ~/Agent Vinted (tes données déjà collectées sont conservées)
+echo "Copie de l'agent dans : $DIR"
+mkdir -p "$DIR"
+if [ "$SRC" != "$DIR" ]; then
+  rm -rf "$DIR/vinted_agent" "$DIR/assets"
+  for item in vinted_agent assets requirements.txt README.md installer-mac.command config.example.toml; do
+    if [ -e "$SRC/$item" ]; then cp -R "$SRC/$item" "$DIR/"; fi
+  done
+fi
 xattr -dr com.apple.quarantine "$DIR" 2>/dev/null || true
+cd "$DIR"
 
 # 3. Environnement et dépendances
 echo "Installation des composants (une minute environ)..."
+if [ -d .venv ] && ! .venv/bin/python -c 'import sys' >/dev/null 2>&1; then rm -rf .venv; fi
 [ -d .venv ] || "$PY" -m venv .venv
 .venv/bin/python -m pip install -q --upgrade pip >/dev/null 2>&1 || true
 .venv/bin/python -m pip install -q -r requirements.txt
@@ -56,18 +69,31 @@ PLIST
   printf 'DIR=%q\n' "$DIR"
   cat <<'LAUNCH'
 URL="http://localhost:8765"
+LOG="$DIR/donnees/app.log"
+alert() {
+  /usr/bin/osascript -e "display alert \"Agent Vinted\" message \"$1\" as critical" >/dev/null 2>&1
+}
 # Déjà ouvert : on affiche simplement l'interface.
-if /usr/bin/curl -s -m 2 "$URL/api/status" >/dev/null 2>&1; then
+if /usr/bin/curl -sf -m 2 "$URL/api/status" >/dev/null 2>&1; then
   /usr/bin/open "$URL"; exit 0
 fi
-if [ ! -x "$DIR/.venv/bin/python" ]; then
-  /usr/bin/osascript -e 'display alert "Agent Vinted" message "Le dossier de l’agent a été déplacé ou supprimé. Relance installer-mac.command depuis son nouvel emplacement."'
+if ! cd "$DIR" 2>/dev/null || [ ! -x "$DIR/.venv/bin/python" ]; then
+  alert "Impossible d’accéder au dossier de l’agent ($DIR). Relance installer-mac.command."
   exit 1
 fi
-cd "$DIR" || exit 1
 mkdir -p donnees
+echo "--- Démarrage $(date) ---" >> "$LOG"
 # caffeinate : le Mac ne se met pas en veille tant que l'agent tourne.
-nohup /usr/bin/caffeinate -i "$DIR/.venv/bin/python" -m vinted_agent.app >> "$DIR/donnees/app.log" 2>&1 &
+nohup /usr/bin/caffeinate -i "$DIR/.venv/bin/python" -m vinted_agent.app --no-browser >> "$LOG" 2>&1 &
+for i in $(seq 1 40); do
+  sleep 0.5
+  if /usr/bin/curl -sf -m 1 "$URL/api/status" >/dev/null 2>&1; then
+    /usr/bin/open "$URL"; exit 0
+  fi
+done
+alert "L’agent n’a pas pu démarrer. Le journal d’erreurs va s’ouvrir : envoie son contenu pour obtenir de l’aide."
+/usr/bin/open -e "$LOG"
+exit 1
 LAUNCH
 } > "$APP/Contents/MacOS/AgentVinted"
 chmod +x "$APP/Contents/MacOS/AgentVinted"
@@ -87,7 +113,9 @@ touch "$APP"
 
 echo ""
 echo "Installation terminée."
+echo "L'agent est installé dans : $DIR"
 echo "L'app « Agent Vinted » est dans ton dossier Applications (ton dossier personnel > Applications)."
+echo "Tu peux supprimer le dossier téléchargé et le ZIP."
 echo "Astuce : fais-la glisser dans le Dock pour l'avoir toujours sous la main."
 echo ""
 echo "Ouverture de l'agent..."

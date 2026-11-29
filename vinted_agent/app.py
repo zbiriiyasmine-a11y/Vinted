@@ -373,7 +373,12 @@ def main(argv: list[str] | None = None) -> int:
     logging.getLogger("werkzeug").setLevel(logging.WARNING)
 
     app = create_app(Path(args.data), port=args.port)
-    server = make_server("0.0.0.0", args.port, app, threaded=True)
+    try:
+        server = make_server("0.0.0.0", args.port, app, threaded=True)
+    except OSError as exc:
+        log.error("Impossible d'utiliser le port %s (%s). Un autre programme l'utilise peut-être : "
+                  "redémarre le Mac ou ferme l'autre programme.", args.port, exc)
+        return 1
     app.config["SHUTDOWN"] = server.shutdown
     app.config["JOBS"].resume()
 

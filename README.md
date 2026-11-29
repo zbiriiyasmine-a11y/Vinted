@@ -36,7 +36,7 @@ Télécharge Python sur https://www.python.org/downloads/ (bouton **Download Pyt
 
 ### 2. Télécharger l'agent
 
-Sur la page GitHub du dépôt, clique sur le bouton vert **Code**, puis **Download ZIP**. Double-clique sur le ZIP dans **Téléchargements** : il crée un dossier `Vinted-main`. Tu peux le ranger où tu veux, par exemple dans Documents. Si tu le déplaces plus tard, relance simplement l'installation.
+Sur la page GitHub du dépôt, clique sur le bouton vert **Code**, puis **Download ZIP**. Double-clique sur le ZIP dans **Téléchargements** : il crée un dossier `Vinted-main`. L'installation copie l'agent dans ton dossier personnel (`Agent Vinted`) : tu pourras ensuite supprimer le ZIP et le dossier téléchargé.
 
 ### 3. Installer l'app (une seule fois)
 
@@ -56,6 +56,12 @@ Double-clique sur **Agent Vinted** : l'interface s'ouvre dans ton navigateur.
 5. Quand tu achètes : **Je l'ai acheté**. Quand tu revends, passe l'article en « vendu » dans **Mes achats**.
 
 Si tu fermes l'app ou redémarres le Mac, rouvre **Agent Vinted** : la collecte reprend toute seule.
+
+**Si l'app ne s'ouvre pas** : un message d'erreur s'affiche et le journal `Agent Vinted/donnees/app.log` s'ouvre. Pour voir l'erreur directement, tape dans le Terminal :
+
+```bash
+cd ~/"Agent Vinted" && .venv/bin/python -m vinted_agent.app
+```
 
 ### 5. Sur ton téléphone
 
