@@ -18,37 +18,79 @@ Il n'achète rien et n'envoie aucun message à ta place : il prépare la décisi
 | Vérifier les photos (option) | Claude examine les photos des meilleurs candidats : risque de contrefaçon, état réel, défauts, attrait à la revente, questions à poser au vendeur. |
 | Réagir vite | En mode surveillance, une alerte arrive sur ton téléphone (ntfy) dès qu'une nouvelle affaire apparaît. |
 
-## Installation
+## Démarrage rapide (sans connaissances techniques)
 
-Il faut Python 3.11 ou plus récent. Lance l'agent **depuis ton ordinateur** : Vinted bloque souvent les serveurs cloud.
+### 1. Installer Python (une seule fois)
+
+Télécharge Python 3.11 ou plus récent sur https://www.python.org/downloads/ et installe-le.
+**Sur Windows**, coche bien la case **« Add python.exe to PATH »** au début de l'installation.
+
+### 2. Télécharger l'agent
+
+Sur la page GitHub du dépôt, clique sur le bouton vert **Code**, puis **Download ZIP**. Décompresse le fichier dans un dossier de ton choix, par exemple `Documents/Vinted`.
+
+### 3. Lancer l'agent
+
+- **Windows** : double-clique sur `lancer-windows.bat`.
+- **Mac** : fais un clic droit sur `lancer-mac.command`, puis **Ouvrir**. La première fois seulement, macOS demande une confirmation.
+
+Au premier lancement, l'installation prend environ une minute. Un menu apparaît ensuite :
+
+```
+1) Vérifier la connexion à Vinted (à faire en premier)
+2) Lancer l'étude de marché (laisser tourner 3 à 7 jours)
+3) Voir le rapport de l'étude de marché
+4) Chercher les bonnes affaires maintenant
+5) Surveiller les bonnes affaires en continu
+6) Modifier la configuration
+```
+
+### 4. Vérifier la connexion (choix 1)
+
+Le diagnostic contrôle que l'agent accède bien à Vinted et lit correctement les annonces : prix, marque, état, vendeur… Il enregistre un petit échantillon des données dans `diagnostic-vinted.json`.
+
+- **« Tout est prêt »** : passe à l'étape suivante.
+- **Un problème est signalé** : envoie le résultat affiché et le fichier `diagnostic-vinted.json` pour que l'agent soit adapté. Vinted modifie parfois le format de ses données.
+
+### 5. Lancer l'étude de marché (choix 2)
+
+L'agent relève les annonces de 20 niches toutes les 2 heures. Laisse la fenêtre ouverte **3 à 7 jours**, ordinateur allumé et connecté. Pour que l'ordinateur ne se mette pas en veille :
+
+- **Windows** : Paramètres → Système → Alimentation → Mise en veille : « Jamais » ;
+- **Mac** : Réglages Système → Économiseur d'énergie (ou Batterie) → empêcher la mise en veille automatique.
+
+Tu peux consulter le rapport à tout moment avec le choix 3, depuis une deuxième fenêtre du lanceur. Les chiffres deviennent fiables après une journée environ, et solides après 3 jours. Si tu arrêtes l'étude et la relances plus tard, elle reprend avec les données déjà collectées.
+
+### 6. Choisir tes niches, puis acheter
+
+Une fois les niches choisies, indique-les dans la configuration (choix 6, sections `[[searches]]`). Utilise ensuite le choix 4 ou 5 pour trouver les annonces rentables dans ces niches.
+
+## Utilisation en ligne de commande
 
 ```bash
-cd vinted-agent
 python3 -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\activate
 pip install -r requirements.txt
 cp config.example.toml config.toml
+
+python -m vinted_agent diagnostic        # vérifie la connexion et la lecture des annonces
+python -m vinted_agent etude --watch     # étude de marché en continu
+python -m vinted_agent etude --rapport   # régénère le rapport de l'étude
+python -m vinted_agent scan              # bonnes affaires : un scan et un rapport
+python -m vinted_agent watch -i 20       # bonnes affaires : scan toutes les 20 minutes avec alertes
+python -m vinted_agent demo              # démonstration hors ligne
 ```
 
-## Utilisation
+Chaque scan de bonnes affaires produit deux fichiers dans `rapports/` :
 
-```bash
-python -m vinted_agent demo     # démonstration hors ligne sur des annonces d'exemple
-python -m vinted_agent etude --watch   # étude de marché (voir plus bas)
-python -m vinted_agent scan     # un scan et un rapport
-python -m vinted_agent watch -i 20   # scan toutes les 20 minutes, alertes sur les nouvelles affaires
-```
-
-Chaque scan produit deux fichiers dans `rapports/` :
-
-- `dernier-rapport.html` : des fiches triées par score, avec des filtres (« À saisir », « Négocier »…) et un bouton pour copier les messages ;
-- un fichier CSV (séparateur `;`) qui s'ouvre dans Excel ou Numbers, pour suivre tes achats.
+- `dernier-rapport.html` : des fiches triées par score, avec des filtres et un bouton pour copier les messages ;
+- un fichier CSV (séparateur `;`) qui s'ouvre dans Excel ou Numbers.
 
 ## Étude de marché : quelles niches choisir
 
 Vinted ne publie pas ses chiffres de ventes. L'agent les mesure lui-même en observant le site à intervalles réguliers :
 
 1. À chaque passage, il relève les annonces les plus récentes de chaque niche.
-2. Une annonce qu'il avait vue et qui a disparu au passage suivant est comptée comme **vendue**. Quelques-unes sont en réalité retirées par le vendeur.
+2. Une annonce qu'il avait vue et qui a disparu au passage suivant est comptée comme **vendue**. Quelques-unes sont en réalité retirées par le vendeur. L'agent s'appuie sur les numéros d'annonce, qui augmentent avec le temps, pour savoir quelle période chaque passage couvre. Il ne dépend donc pas de l'heure de publication, que Vinted ne fournit pas toujours.
 3. Au bout de quelques jours, il calcule pour chaque niche :
    - les **ventes par jour** ;
    - le **délai de vente** ;
@@ -56,11 +98,6 @@ Vinted ne publie pas ses chiffres de ventes. L'agent les mesure lui-même en obs
    - le **prix réel des articles vendus** ;
    - la **marge possible** entre un achat bas et la revente.
 4. Il attribue un score à chaque niche et une recommandation : **se concentrer**, **à tester** ou **éviter**.
-
-```bash
-python -m vinted_agent etude --watch      # un passage toutes les 2 h, à laisser tourner 3 à 7 jours
-python -m vinted_agent etude --rapport    # régénère le rapport à partir des données déjà collectées
-```
 
 Le rapport `rapports/etude-marche.html` est mis à jour à chaque passage. Sans section `[[niches]]` dans la configuration, l'étude part de 20 niches courantes de la revente (jeans Levi's, Ralph Lauren, Carhartt, The North Face, Patagonia, Nike, New Balance, Adidas Samba, Sézane, LEGO…). Ce ne sont que des hypothèses de départ, que l'étude confirme ou non.
 

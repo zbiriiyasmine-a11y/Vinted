@@ -116,6 +116,10 @@ def main(argv: list[str] | None = None) -> int:
     p_study.add_argument("-i", "--interval", type=float, help="minutes entre deux passages (défaut : [study])")
     p_study.add_argument("--rapport", action="store_true", help="régénère le rapport sans nouveau passage")
 
+    p_diag = sub.add_parser("diagnostic", help="Vérifie la connexion à Vinted et la lecture des annonces")
+    p_diag.add_argument("-c", "--config", default="config.toml")
+    p_diag.add_argument("-r", "--recherche", default="levis 501")
+
     p_demo = sub.add_parser("demo", help="Démonstration hors ligne sur des annonces d'exemple")
     p_demo.add_argument("-c", "--config", default=str(Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "demo.toml"))
     p_demo.add_argument("-o", "--out", default="rapports-demo")
@@ -123,7 +127,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s %(message)s")
 
+    if args.command == "diagnostic" and not Path(args.config).exists():
+        from .diagnostic import run_diagnostic
+
+        return run_diagnostic("www.vinted.fr", 3.0, args.recherche, Path("diagnostic-vinted.json"))
+
     config = load_config(args.config)
+
+    if args.command == "diagnostic":
+        from .diagnostic import run_diagnostic
+
+        return run_diagnostic(config.general.domain, config.general.request_delay_seconds, args.recherche,
+                              Path("diagnostic-vinted.json"))
 
     if args.command == "demo":
         from .demo import FixtureSource

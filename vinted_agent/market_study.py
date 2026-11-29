@@ -3,9 +3,13 @@
 Vinted ne publie pas ses ventes. On les mesure donc par observation répétée :
 
 1. À chaque passage, on relève les annonces les plus récentes de chaque niche (tri « plus récentes »).
-2. Les résultats couvrent une période connue : de l'annonce la plus ancienne renvoyée jusqu'à maintenant.
-3. Une annonce déjà vue, publiée dans cette période, mais absente des nouveaux résultats a disparu :
+2. Les numéros d'annonce Vinted augmentent avec le temps : les résultats couvrent donc toutes les
+   annonces dont le numéro est supérieur au plus petit numéro renvoyé (la « fenêtre »).
+3. Une annonce déjà vue, dans la fenêtre, mais absente des nouveaux résultats a disparu :
    elle a été vendue (ou, plus rarement, retirée par le vendeur).
+
+On s'appuie sur les numéros plutôt que sur l'heure de publication, que les réponses de Vinted
+ne contiennent pas toujours.
 
 Après quelques jours de passages réguliers, on obtient pour chaque niche : ventes estimées par jour,
 délai de vente, prix des articles vendus et marge possible entre achat bas et revente.
@@ -65,7 +69,7 @@ CREATE TABLE IF NOT EXISTS study_listings (
 CREATE TABLE IF NOT EXISTS study_runs (
     niche        TEXT NOT NULL,
     run_at       TEXT NOT NULL,
-    window_start TEXT,
+    window_start TEXT,                 -- plus petit numéro d'annonce couvert
     returned     INTEGER NOT NULL
 );
 """
@@ -83,6 +87,20 @@ def _dt(value: str | None) -> datetime | None:
     return datetime.fromisoformat(value) if value else None
 
 
+def _window_min_id(ids: list[int]) -> int | None:
+    """Plus petit numéro couvert par un passage.
+
+    Quelques annonces anciennes « remontées » (boost) peuvent se glisser dans les résultats récents :
+    on écarte les 5 % de numéros les plus bas pour qu'elles n'élargissent pas la fenêtre à tort.
+    """
+    if not ids:
+        return None
+    ordered = sorted(ids)
+    if len(ordered) < 20:
+        return ordered[0]
+    return ordered[len(ordered) // 20]
+
+
 class StudyStore:
     def __init__(self, conn: sqlite3.Connection):
         self.conn = conn
@@ -90,8 +108,7 @@ class StudyStore:
 
     def observe(self, niche: str, listings: list[Listing], now: datetime) -> int:
         """Enregistre un passage et marque les annonces disparues. Renvoie le nombre de disparitions."""
-        dated = [l.listed_at for l in listings if l.listed_at]
-        window_start = min(dated) if dated else None
+        window_min_id = _window_min_id([l.id for l in listings])
         now_s = _iso(now)
         seen_ids = {l.id for l in listings}
 
@@ -108,13 +125,12 @@ class StudyStore:
             )
 
         gone = 0
-        if window_start:
-            # Seules les annonces publiées dans la période couverte peuvent être déclarées disparues.
+        if window_min_id is not None:
+            # Seules les annonces de la fenêtre couverte par ce passage peuvent être déclarées disparues.
             candidates = self.conn.execute(
                 """SELECT listing_id FROM study_listings
-                   WHERE niche = ? AND gone_at IS NULL AND listed_at IS NOT NULL
-                     AND listed_at >= ? AND last_seen < ?""",
-                (niche, _iso(window_start), now_s),
+                   WHERE niche = ? AND gone_at IS NULL AND listing_id >= ? AND last_seen < ?""",
+                (niche, window_min_id, now_s),
             ).fetchall()
             for (lid,) in candidates:
                 if lid not in seen_ids:
@@ -126,7 +142,7 @@ class StudyStore:
 
         self.conn.execute(
             "INSERT INTO study_runs VALUES (?, ?, ?, ?)",
-            (niche, now_s, _iso(window_start) if window_start else None, len(listings)),
+            (niche, now_s, str(window_min_id) if window_min_id is not None else None, len(listings)),
         )
         self.conn.commit()
         return gone
@@ -180,13 +196,19 @@ def compute_stats(store: StudyStore, niche: str) -> NicheStats:
     active_rows = [r for r in rows if r["gone_at"] is None and r["last_seen"] == runs[-1][0]] if runs else []
     sold_rows = [r for r in rows if r["gone_at"]]
 
-    # Annonces « suivables » : publiées après le premier passage, donc observées depuis leur début.
-    tracked = [r for r in rows if r["listed_at"] and first_run and _dt(r["listed_at"]) >= first_run]
+    # Annonces « suivables » : apparues après le premier passage, donc observées depuis leur début.
+    first_s = runs[0][0] if runs else None
+    tracked = [r for r in rows if first_s and r["first_seen"] > first_s]
+    tracked_ids = {r["listing_id"] for r in tracked}
     tracked_sold = [r for r in tracked if r["gone_at"]]
 
-    hours = [
-        (_dt(r["gone_at"]) - _dt(r["listed_at"])).total_seconds() / 3600 for r in sold_rows if r["listed_at"]
-    ]
+    # Délai de vente : depuis la publication si on la connaît, sinon depuis la première observation
+    # (seulement pour les annonces apparues pendant l'étude, sinon le délai serait sous-estimé).
+    hours = []
+    for r in sold_rows:
+        start = _dt(r["listed_at"]) or (_dt(r["first_seen"]) if r["listing_id"] in tracked_ids else None)
+        if start:
+            hours.append(max(0.0, (_dt(r["gone_at"]) - start).total_seconds() / 3600))
     sold_prices = [r["price"] for r in sold_rows]
     active_prices = [r["price"] for r in active_rows]
 

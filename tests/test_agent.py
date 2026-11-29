@@ -29,6 +29,18 @@ TARGETS = Targets(min_profit=8.0, min_roi=0.4)
 
 # --- modèle ----------------------------------------------------------------
 
+def test_listing_parses_field_variants():
+    item = Listing.from_api({
+        "id": 3, "title": "C", "price": None, "total_item_price": {"amount": "20.5"},
+        "brand": {"title": "Carhartt"}, "size": {"title": "M"}, "condition": "Bon état",
+        "favorites_count": 4, "created_at": "2026-11-20T10:00:00Z",
+    })
+    assert (item.price, item.brand, item.size, item.condition, item.favourite_count) == (20.5, "Carhartt", "M", "Bon état", 4)
+    assert item.listed_at.year == 2026
+    bare = Listing.from_api({"id": 4, "title": "D", "price": "5"})
+    assert bare.listed_at is None and bare.brand == ""
+
+
 def test_listing_parses_both_price_formats():
     a = Listing.from_api({"id": 1, "title": "A", "price": {"amount": "12.5", "currency_code": "EUR"}, "url": "/items/1"})
     b = Listing.from_api({"id": 2, "title": "B", "price": "7,00"})
@@ -164,3 +176,46 @@ def test_config_rejects_unknown_keys(tmp_path):
     bad.write_text('[targets]\nmin_profitt = 3\n[[searches]]\nname="x"\nsearch_text="y"\n')
     with pytest.raises(ValueError, match="min_profitt"):
         load_config(bad)
+
+
+# --- diagnostic --------------------------------------------------------------
+
+class _FakeResponse:
+    def __init__(self, status, payload=None):
+        self.status_code, self._payload = status, payload or {}
+
+    def json(self):
+        return self._payload
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(self.status_code)
+
+
+def test_diagnostic_against_fake_site(tmp_path, monkeypatch, capsys):
+    from vinted_agent import diagnostic
+
+    deals = json.loads((FIXTURES / "deals.json").read_text(encoding="utf-8"))
+    deals["items"].sort(key=lambda i: -i["id"])
+
+    def fake_get(self, url, params=None, timeout=None, headers=None):
+        if url.endswith("/api/v2/catalog/items"):
+            return _FakeResponse(200, deals)
+        if "/api/v2/users/" in url:
+            return _FakeResponse(200, {"user": {"login": "x", "feedback_reputation": 0.96, "feedback_count": 12}})
+        return _FakeResponse(200)
+
+    monkeypatch.setattr("requests.Session.get", fake_get)
+    out = tmp_path / "diag.json"
+    code = diagnostic.run_diagnostic("www.vinted.fr", 0, "levis 501", out)
+    printed = capsys.readouterr().out
+    assert code == 0, printed
+    assert "Tout est prêt" in printed and json.loads(out.read_text(encoding="utf-8"))["items"]
+
+
+def test_diagnostic_reports_block(monkeypatch, tmp_path, capsys):
+    from vinted_agent import diagnostic
+
+    monkeypatch.setattr("requests.Session.get", lambda *a, **k: _FakeResponse(403))
+    assert diagnostic.run_diagnostic("www.vinted.fr", 0, "x", tmp_path / "d.json") == 1
+    assert "bloque" in capsys.readouterr().out

@@ -12,8 +12,10 @@ T0 = datetime(2026, 11, 1, 8, tzinfo=timezone.utc)
 class SimulatedMarket:
     """Marché fictif : chaque niche publie des annonces à un rythme donné, qui se vendent après un délai."""
 
-    def __init__(self, niches: dict, seed: int = 1):
+    def __init__(self, niches: dict, seed: int = 1, timestamps: bool = True, bumps: int = 0):
         rng = random.Random(seed)
+        self.timestamps = timestamps
+        self.bumps = bumps  # annonces anciennes « remontées » glissées dans les résultats récents
         self.now = T0
         self.items: dict[str, list[tuple[Listing, datetime | None]]] = {}
         next_id = 1
@@ -33,7 +35,12 @@ class SimulatedMarket:
         name = search["search_text"]
         live = [l for l, sold in self.items[name] if l.listed_at <= self.now and (sold is None or sold > self.now)]
         live.sort(key=lambda l: l.listed_at, reverse=True)
-        return live[: pages * 96]
+        page = live[: pages * 96]
+        if self.bumps:
+            page = page[: -self.bumps] + live[-self.bumps:]  # les plus anciennes, en fin de page
+        if not self.timestamps:
+            page = [Listing(id=l.id, title=l.title, price=l.price) for l in page]
+        return page
 
     def truly_sold(self, name: str, start: datetime, end: datetime) -> set[int]:
         return {l.id for l, sold in self.items[name] if sold and start < sold <= end and l.listed_at <= end}
@@ -110,3 +117,24 @@ def test_report_renders(tmp_path):
     text = out.read_text(encoding="utf-8")
     assert "Étude de marché Vinted" in text and "rapide" in text
     assert compute_stats(store, "rapide").runs == 7
+
+
+def test_works_without_publication_time():
+    """Les réponses de Vinted ne contiennent pas toujours l'heure de publication."""
+    market = SimulatedMarket(NICHES, timestamps=False)
+    store = StudyStore(sqlite3.connect(":memory:"))
+    niches = _run(market, store)
+    detected = {r["listing_id"] for r in store.rows("rapide") if r["gone_at"]}
+    real = market.truly_sold("rapide", T0, market.now)
+    assert detected <= real and len(detected) / len(real) > 0.6
+    stats = ranking(store, niches)
+    assert stats[0].name == "rapide" and stats[0].median_hours_to_sell is not None
+
+
+def test_boosted_old_listings_do_not_create_false_sales():
+    market = SimulatedMarket(NICHES, bumps=3)
+    store = StudyStore(sqlite3.connect(":memory:"))
+    _run(market, store)
+    for name in NICHES:
+        detected = {r["listing_id"] for r in store.rows(name) if r["gone_at"]}
+        assert detected <= market.truly_sold(name, T0, market.now), name
